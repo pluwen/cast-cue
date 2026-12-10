@@ -1,0 +1,180 @@
+name: Release
+
+# Triggered only by version tags (v0.1.0, v0.2.0-beta.1, ...).
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate tag & changelog
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check tag against project version
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          suffix=""
+          case "$tag" in
+            *-*) suffix="${tag#*-}" ;;
+          esac
+          cmake_version=$(sed -n 's/.*VERSION \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' CMakeLists.txt | head -1)
+          echo "tag base: $base / cmake version: $cmake_version"
+          if [ "$base" != "$cmake_version" ]; then
+            echo "Tag version does not match CMakeLists.txt project version"
+            exit 1
+          fi
+          echo "version=$base" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$([ -n "$suffix" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Extract release notes from changelog
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          python3 scripts/extract_changelog.py "$base" > release-notes.md
+          cat release-notes.md
+          grep -q "### English" release-notes.md
+          grep -q "### 中文" release-notes.md
+
+      - name: Save release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  build:
+    name: Build & package (${{ matrix.name }})
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Universal 2
+            os: macos-latest
+            configure-args: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+            artifact: CastCue-${{ needs.validate.outputs.version }}-macos-universal.dmg
+          - name: Windows x64
+            os: windows-latest
+            configure-args: -A x64
+            artifact: CastCue-${{ needs.validate.outputs.version }}-windows-x64-portable.zip
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.configure-args }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -eux
+          stage="$RUNNER_TEMP/dmg-stage"
+          mkdir -p "$stage/licenses"
+          cp -R "build/src/app/CastCue_artefacts/Release/CastCue.app" "$stage/"
+          cp resources/licenses/* "$stage/licenses/"
+          hdiutil create -volname "CastCue $VERSION" -srcfolder "$stage" -ov -format UDZO \
+            "CastCue-$VERSION-macos-universal.dmg"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = "$env:RUNNER_TEMP\portable\CastCue"
+          New-Item -ItemType Directory -Force -Path "$stage\licenses" | Out-Null
+          Copy-Item "build\src\app\CastCue_artefacts\Release\CastCue.exe" "$stage\"
+          Copy-Item resources\licenses\* "$stage\licenses\"
+          Compress-Archive -Path "$env:RUNNER_TEMP\portable\*" -DestinationPath "CastCue-$env:VERSION-windows-x64-portable.zip"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+      PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Download release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: .
+
+      - name: Generate checksums
+        run: |
+          cd packages
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Compose final notes
+        run: |
+          {
+            cat release-notes.md
+            echo
+            echo "### Checksums"
+            echo '```'
+            cat packages/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "### License"
+            echo "CastCue source is MIT-licensed. These binaries link JUCE 9, used under the"
+            echo "GNU AGPLv3, so the binaries are distributed as a whole under AGPLv3."
+            echo "See THIRD_PARTY_NOTICES.md and the bundled licenses for details."
+            echo
+            echo "### Signing"
+            echo "Preview builds are not code-signed yet; SmartScreen/Gatekeeper may warn."
+          } > final-notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            --title "CastCue $GITHUB_REF_NAME" \
+            --notes-file final-notes.md \
+            "${args[@]}" \
+            packages/*
