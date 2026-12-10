@@ -4,6 +4,7 @@
 #pragma once
 
 #include "DailyModeView.h"
+#include "ShowModeView.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -11,12 +12,14 @@
 
 namespace castcue {
 class DailyController;
+class ShowController;
 
 /** The one and only application window: a header with the mode switch and
     output summary, then the per-mode screens. */
 class MainWindow : public juce::DocumentWindow {
 public:
-    MainWindow(DailyController& controller, Localization& localization);
+    MainWindow(DailyController& dailyController, ShowController& showController,
+               Localization& localization);
     ~MainWindow() override;
 
     void closeButtonPressed() override;

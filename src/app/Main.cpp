@@ -9,6 +9,7 @@
 #include "DailyController.h"
 #include "FormatRegistry.h"
 #include "Localization.h"
+#include "ShowController.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -38,11 +39,15 @@ public:
         controller = std::make_unique<castcue::DailyController>(*engine, formatManager, settings);
         controller->restoreState();
 
-        mainWindow = std::make_unique<castcue::MainWindow>(*controller, *localization);
+        showController = std::make_unique<castcue::ShowController>(*engine, formatManager);
+
+        mainWindow =
+            std::make_unique<castcue::MainWindow>(*controller, *showController, *localization);
     }
 
     void shutdown() override {
         mainWindow = nullptr;
+        showController = nullptr;
         controller = nullptr; // saves the playlist
         engine->shutdown();
         engine = nullptr;
@@ -60,6 +65,7 @@ private:
     juce::AudioFormatManager formatManager;
     std::unique_ptr<castcue::AudioEngine> engine;
     std::unique_ptr<castcue::DailyController> controller;
+    std::unique_ptr<castcue::ShowController> showController;
     std::unique_ptr<castcue::MainWindow> mainWindow;
 };
 } // namespace

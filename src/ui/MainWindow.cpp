@@ -6,6 +6,7 @@
 #include "AudioEngine.h"
 #include "DailyController.h"
 #include "SettingsDialog.h"
+#include "ShowController.h"
 #include "Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -129,9 +130,11 @@ class MainWindow::Content : public juce::Component,
                             public juce::DragAndDropContainer,
                             private juce::ChangeListener {
 public:
-    Content(DailyController& controllerToUse, Localization& localizationToUse)
-        : controller(controllerToUse), loc(localizationToUse),
-          dailyView(controllerToUse, localizationToUse) {
+    Content(DailyController& dailyControllerToUse, ShowController& showControllerToUse,
+            Localization& localizationToUse)
+        : dailyController(dailyControllerToUse), loc(localizationToUse),
+          dailyView(dailyControllerToUse, localizationToUse),
+          showView(showControllerToUse, localizationToUse) {
         addAndMakeVisible(logo);
         addAndMakeVisible(appTitle);
         addAndMakeVisible(versionLabel);
@@ -141,6 +144,7 @@ public:
         addAndMakeVisible(midiChip);
         addAndMakeVisible(lockButton);
         addAndMakeVisible(dailyView);
+        addAndMakeVisible(showView);
 
         dailyButton.setClickingTogglesState(true);
         showButton.setClickingTogglesState(true);
@@ -153,7 +157,7 @@ public:
 
         deviceButton.onClick = [this] {
             if (settingsDialog == nullptr)
-                settingsDialog = std::make_unique<SettingsDialog>(controller, loc);
+                settingsDialog = std::make_unique<SettingsDialog>(dailyController, loc);
             else
                 settingsDialog->setVisible(true);
             settingsDialog->toFront(true);
@@ -166,7 +170,7 @@ public:
         versionLabel.setText(CASTCUE_VERSION, juce::dontSendNotification);
 
         loc.addChangeListener(this);
-        controller.transportChanged.addChangeListener(this);
+        dailyController.transportChanged.addChangeListener(this);
         updateTexts();
         refreshDeviceSummary();
         setMode(true);
@@ -174,7 +178,7 @@ public:
 
     ~Content() override {
         loc.removeChangeListener(this);
-        controller.transportChanged.removeChangeListener(this);
+        dailyController.transportChanged.removeChangeListener(this);
     }
 
     void paint(juce::Graphics& g) override { g.fillAll(theme::pageBg); }
@@ -185,25 +189,23 @@ public:
         // Header: surface strip with the brand, mode switch, device chips.
         auto header = area.removeFromTop(52);
         {
-            auto content = header.reduced(20, 0);
-            logo.setBounds(content.removeFromLeft(26).removeFromTop(26).translated(0, 0));
-            content.removeFromLeft(10);
-            appTitle.setBounds(content.removeFromLeft(76).removeFromTop(52));
-            content.removeFromLeft(10);
-            content.removeFromLeft(12);
-            versionLabel.setBounds(content.removeFromLeft(60).removeFromTop(52));
+            auto strip = header.reduced(20, 0);
+            logo.setBounds(strip.removeFromLeft(26).removeFromTop(26).translated(0, 0));
+            strip.removeFromLeft(10);
+            appTitle.setBounds(strip.removeFromLeft(76).removeFromTop(52));
+            strip.removeFromLeft(10);
+            strip.removeFromLeft(12);
+            versionLabel.setBounds(strip.removeFromLeft(60).removeFromTop(52));
 
-            lockButton.setBounds(content.removeFromRight(36).removeFromTop(36).translated(0, 8));
-            content.removeFromRight(10);
-            midiChip.setBounds(content.removeFromRight(92).removeFromTop(32).translated(0, 10));
-            content.removeFromRight(8);
-            deviceButton.setBounds(
-                content.removeFromRight(230).removeFromTop(32).translated(0, 10));
+            lockButton.setBounds(strip.removeFromRight(36).removeFromTop(36).translated(0, 8));
+            strip.removeFromRight(10);
+            midiChip.setBounds(strip.removeFromRight(92).removeFromTop(32).translated(0, 10));
+            strip.removeFromRight(8);
+            deviceButton.setBounds(strip.removeFromRight(230).removeFromTop(32).translated(0, 10));
         }
 
         dailyView.setBounds(area);
-        if (showModeActive && showPlaceholder != nullptr)
-            showPlaceholder->setBounds(area);
+        showView.setBounds(area);
     }
 
 private:
@@ -211,29 +213,14 @@ private:
         showModeActive = !daily;
 
         dailyView.setVisible(daily);
-
-        // Show mode arrives in a later milestone; keep the placeholder handy.
-        if (showModeActive) {
-            if (showPlaceholder == nullptr) {
-                showPlaceholder = std::make_unique<juce::Label>("showPlaceholder",
-                                                                loc.tr("show.placeholder.body"));
-                showPlaceholder->setJustificationType(juce::Justification::centred);
-                showPlaceholder->setFont(theme::uiFont(15.0f));
-                showPlaceholder->setColour(juce::Label::textColourId, theme::textFaint);
-            }
-            addAndMakeVisible(*showPlaceholder);
-            showPlaceholder->setText(loc.tr("show.placeholder.body"), juce::dontSendNotification);
-            showPlaceholder->toFront(false);
-        } else if (showPlaceholder != nullptr) {
-            removeChildComponent(showPlaceholder.get());
-        }
+        showView.setVisible(!daily);
 
         updateTexts();
         resized();
     }
 
     void refreshDeviceSummary() {
-        const juce::String summary = controller.getEngine().getDeviceSummary();
+        const juce::String summary = dailyController.getEngine().getDeviceSummary();
         deviceButton.setText(summary.isNotEmpty() ? summary
                                                   : loc.tr("settings.followSystemDefault"));
     }
@@ -242,8 +229,7 @@ private:
         dailyButton.setButtonText(loc.tr("mode.daily"));
         showButton.setButtonText(loc.tr("mode.show"));
         midiChip.setText("MIDI");
-        if (showPlaceholder != nullptr)
-            showPlaceholder->setText(loc.tr("show.placeholder.body"), juce::dontSendNotification);
+        showView.updateTexts();
         refreshDeviceSummary();
     }
 
@@ -254,9 +240,10 @@ private:
             refreshDeviceSummary();
     }
 
-    DailyController& controller;
+    DailyController& dailyController;
     Localization& loc;
     DailyModeView dailyView;
+    ShowModeView showView;
 
     LogoComponent logo;
     juce::Label appTitle;
@@ -266,17 +253,17 @@ private:
     PillButton deviceButton{"Output", false};
     PillButton midiChip{"MIDI", true};
     LockButton lockButton;
-    std::unique_ptr<juce::Label> showPlaceholder;
     std::unique_ptr<SettingsDialog> settingsDialog;
     bool showModeActive = false;
 };
 
-MainWindow::MainWindow(DailyController& controller, Localization& localization)
+MainWindow::MainWindow(DailyController& dailyController, ShowController& showController,
+                       Localization& localization)
     : juce::DocumentWindow("CastCue", theme::pageBg, juce::DocumentWindow::allButtons) {
     setUsingNativeTitleBar(true);
     setResizable(true, false);
     setResizeLimits(960, 600, 8192, 8192);
-    content = std::make_unique<Content>(controller, localization);
+    content = std::make_unique<Content>(dailyController, showController, localization);
     setContentNonOwned(content.get(), true);
     centreWithSize(1280, 780);
     setVisible(true);

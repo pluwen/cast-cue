@@ -3,6 +3,7 @@ add_library(castcue_ui STATIC
     Localization.cpp
     PlaylistTable.cpp
     DailyModeView.cpp
+    ShowModeView.cpp
     SettingsDialog.cpp
     MainWindow.cpp)
 
