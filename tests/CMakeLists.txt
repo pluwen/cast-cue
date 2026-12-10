@@ -11,7 +11,12 @@ FetchContent_MakeAvailable(Catch2)
 
 add_executable(castcue_tests
     unit/VersionTests.cpp
-    unit/JuceSmokeTests.cpp)
+    unit/JuceSmokeTests.cpp
+    unit/NaturalSortTests.cpp
+    unit/DailyPlaylistTests.cpp
+    unit/FormatRegistryTests.cpp
+    unit/GainRampTests.cpp
+    unit/DailyPlayerTests.cpp)
 
 target_compile_definitions(castcue_tests PRIVATE
     CASTCUE_VERSION="${PROJECT_VERSION}")
@@ -19,6 +24,10 @@ target_compile_definitions(castcue_tests PRIVATE
 target_link_libraries(castcue_tests PRIVATE
     Catch2::Catch2WithMain
     juce::juce_core
+    juce::juce_audio_devices
+    castcue_model
+    castcue_formats
+    castcue_audio
     juce::juce_recommended_config_flags)
 
 add_test(NAME castcue_tests COMMAND castcue_tests)

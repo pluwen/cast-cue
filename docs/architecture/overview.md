@@ -15,7 +15,7 @@ The code base is organised into libraries with one-way dependencies, so the rule
 | `castcue_ui` | All interface components and the shared LookAndFeel | JUCE GUI modules, `castcue_control` |
 | `castcue_app` | Entry point, main window, settings persistence, platform integration | all of the above |
 
-At the current stage only the application shell exists — the `CastCue` GUI target in `src/app/` with an entry point and main window — plus the test harness. The libraries above are introduced together with the features they belong to.
+At the current stage the everyday-mode path is complete end to end: `castcue_model` (playlist data, natural ordering), `castcue_formats` (decoders via JUCE plus TagLib metadata), `castcue_audio` (gain ramps, buffering voices, gapless hand-over, metering, device management), `castcue_control` (the playlist controller) and `castcue_ui`/`castcue_app` (interface and persistence). The show-mode data model and transport arrive with their milestones.
 
 ## Input flow
 

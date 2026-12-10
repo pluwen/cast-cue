@@ -11,7 +11,7 @@ CastCue deliberately has no lyrics view, no skins, no online streaming, no media
 
 ## Status
 
-CastCue is under active development. There is no packaged release yet; the application skeleton builds and runs on Windows and macOS, and playback arrives with the first milestone releases.
+CastCue is under active development. There is no packaged release yet; everyday playback (playlist, transport, gapless transitions, output device selection, level meters) already works on Windows and macOS, and show mode arrives with the next milestones.
 
 - Platforms: Windows 10 (1809+) and Windows 11 on x64; macOS 11 Big Sur or newer, Apple silicon and Intel.
 - Source: C++20, [JUCE 9](https://github.com/juce-framework/JUCE), CMake 3.24+.

@@ -65,8 +65,11 @@ If GitHub is slow or unreachable from your machine, point CMake at local copies 
 ```bash
 cmake -S . -B build \
     -DFETCHCONTENT_SOURCE_DIR_JUCE=/path/to/JUCE-9.0.7 \
-    -DFETCHCONTENT_SOURCE_DIR_CATCH2=/path/to/Catch2-3.16.1
+    -DFETCHCONTENT_SOURCE_DIR_CATCH2=/path/to/Catch2-3.16.1 \
+    -DFETCHCONTENT_SOURCE_DIR_TAGLIB=/path/to/taglib-2.3.2
 ```
+
+TagLib must be the official release tarball (`taglib-2.3.2.tar.gz` from its GitHub releases), which bundles its utfcpp dependency; the plain source snapshot does not.
 
 Keep the unpacked versions outside the repository tree; the cache under `build/` means the download only happens once per build tree.
 
