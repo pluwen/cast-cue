@@ -12,6 +12,12 @@ using castcue::ShowTransport;
 using castcue::TransportState;
 
 namespace {
+/** Registers the test thread as the JUCE message thread so broadcaster
+    assertions pass in headless runs. */
+struct MessageThreadScope {
+    MessageThreadScope() { juce::MessageManager::getInstance()->setCurrentThreadAsMessageThread(); }
+};
+
 /** Records every hook call; voice activity is simulated with a counter. */
 struct FakeHooks : castcue::ShowTransportHooks {
     void playCue(const Cue& cue) override {
@@ -72,6 +78,7 @@ void add(ShowTransport& transport, const Cue& cue) {
 } // namespace
 
 TEST_CASE("GO fires the armed cue and advances the standby pointer", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     ChangeSpy spy(transport);
@@ -98,6 +105,7 @@ TEST_CASE("GO fires the armed cue and advances the standby pointer", "[control]"
 }
 
 TEST_CASE("GO with nothing armed starts the show from the top", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     const Cue first = makePlayableCue(1);
@@ -112,6 +120,7 @@ TEST_CASE("GO with nothing armed starts the show from the top", "[control]") {
 }
 
 TEST_CASE("GO on an empty show and on the show end are safe no-ops", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     ChangeSpy spy(transport);
@@ -131,6 +140,7 @@ TEST_CASE("GO on an empty show and on the show end are safe no-ops", "[control]"
 }
 
 TEST_CASE("a broken cue is skipped without halting the show", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     const Cue broken = makeBrokenCue(1);
@@ -151,6 +161,7 @@ TEST_CASE("a broken cue is skipped without halting the show", "[control]") {
 }
 
 TEST_CASE("stop fades only the armed cue and returns to standby", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     const Cue first = makePlayableCue(1);
@@ -177,6 +188,7 @@ TEST_CASE("stop fades only the armed cue and returns to standby", "[control]") {
 }
 
 TEST_CASE("panic silences everything immediately and returns to standby", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     add(transport, makePlayableCue(1));
@@ -193,6 +205,7 @@ TEST_CASE("panic silences everything immediately and returns to standby", "[cont
 }
 
 TEST_CASE("removing the armed cue drops the transport back to idle", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     add(transport, makePlayableCue(1));
@@ -207,6 +220,7 @@ TEST_CASE("removing the armed cue drops the transport back to idle", "[control]"
 }
 
 TEST_CASE("standby re-arming and clearing keep the state machine honest", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     add(transport, makePlayableCue(1));
@@ -219,6 +233,7 @@ TEST_CASE("standby re-arming and clearing keep the state machine honest", "[cont
 }
 
 TEST_CASE("voice end is acknowledged only in the playing state", "[control]") {
+    MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     add(transport, makePlayableCue(1));
@@ -232,7 +247,8 @@ TEST_CASE("voice end is acknowledged only in the playing state", "[control]") {
     REQUIRE(transport.getState() == TransportState::standby);
 
     transport.go();
-    transport.acknowledgeAllSilent(); // voice ended
+    hooks.activeVoices = 0; // the voice ran to its end
+    transport.acknowledgeAllSilent();
     REQUIRE(transport.getState() == TransportState::standby);
     REQUIRE(transport.getStandbyId() == transport.getShow().cueAt(0).id.toString());
 }

@@ -4,9 +4,7 @@
 #include "ShowTransport.h"
 
 namespace castcue {
-namespace {
-constexpr int noCue = -1;
-}
+namespace {}
 
 juce::String toString(TransportState state) {
     switch (state) {
@@ -31,59 +29,83 @@ void ShowTransport::standby(int index) {
     show.setStandbyIndex(index);
     if (index >= 0 && state == TransportState::idle)
         setState(TransportState::standby);
-    sendChangeMessage();
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::go() {
-    // Nothing armed: GO starts the show from the top; an empty show ignores GO.
+    // Nothing armed: GO starts the show from the top — unless the pointer
+    // cleared because the show already ran past its end (then GO is spent).
     int index = show.getStandbyIndex();
-    if (index < 0)
-        index = show.size() > 0 ? 0 : noCue;
-    if (index == noCue) {
-        sendChangeMessage();
+    if (index < 0) {
+        if (state == TransportState::playing && lastFiredIndex >= 0) {
+            sendSynchronousChangeMessage();
+            return;
+        }
+        index = show.size() > 0 ? 0 : -1;
+    }
+    if (index < 0) {
+        sendSynchronousChangeMessage();
         return;
     }
+
+    // Arm the picked cue so the post-GO pointer advances from it.
+    show.setStandbyIndex(index);
 
     const Cue& cue = show.cueAt(index);
     if (!cue.playable) {
         // A broken cue must not halt the show: skip past it and stay armed.
         show.setStandbyIndex(show.nextIndex());
-        sendChangeMessage();
+        sendSynchronousChangeMessage();
         return;
     }
 
     hooks.playCue(cue);
+    lastFiredIndex = index;
     show.setStandbyIndex(show.nextIndex());
     setState(TransportState::playing);
-    sendChangeMessage();
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::stop() {
-    const int index = show.getStandbyIndex();
-    if (index >= 0)
-        hooks.stopCue(show.cueAt(index).id.toString());
+    // Fade the armed cue; at the end of a show (pointer cleared) fall back to
+    // the cue that fired last and re-arm it, so GO can repeat from here.
+    int target = show.getStandbyIndex();
+    if (target < 0 || target >= show.size())
+        target = lastFiredIndex;
+    if (target >= 0 && target < show.size() && hooks.anyVoiceActive()) {
+        hooks.stopCue(show.cueAt(target).id.toString());
+        show.setStandbyIndex(target);
+    }
     if (!hooks.anyVoiceActive())
         enterStandbyOrIdle();
-    sendChangeMessage();
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::panic() {
     hooks.stopAll();
     enterStandbyOrIdle();
-    sendChangeMessage();
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::acknowledgeAllSilent() {
-    if (state == TransportState::playing && !hooks.anyVoiceActive())
+    const bool silent = !hooks.anyVoiceActive();
+    if (state == TransportState::playing && silent) {
+        // The show ran to its end: standby again from the top.
+        if (show.getStandbyIndex() < 0 && show.size() > 0)
+            show.setStandbyIndex(0);
         enterStandbyOrIdle();
-    sendChangeMessage();
+    } else if (state == TransportState::standby && show.getStandbyIndex() < 0) {
+        // The armed cue vanished; drop to idle.
+        enterStandbyOrIdle();
+    }
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::setState(TransportState newState) {
     if (state == newState)
         return;
     state = newState;
-    sendChangeMessage();
+    sendSynchronousChangeMessage();
 }
 
 void ShowTransport::enterStandbyOrIdle() {

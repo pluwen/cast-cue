@@ -15,6 +15,8 @@ add_executable(castcue_tests
     unit/NaturalSortTests.cpp
     unit/DailyPlaylistTests.cpp
     unit/ShowTests.cpp
+    unit/ShowTransportTests.cpp
+    unit/ShowPlayerTests.cpp
     unit/FormatRegistryTests.cpp
     unit/GainRampTests.cpp
     unit/DailyPlayerTests.cpp)

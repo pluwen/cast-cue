@@ -77,5 +77,9 @@ private:
     ShowTransportHooks& hooks;
     Show show;
     TransportState state = TransportState::idle;
+    /** Index of the most recently fired cue; -1 before the first GO. The
+        standby pointer clears when the show runs past its end, so this is
+        what stop() falls back to at the end of a show. */
+    int lastFiredIndex = -1;
 };
 } // namespace castcue
