@@ -1,5 +1,6 @@
 add_library(castcue_control STATIC
-    DailyController.cpp)
+    DailyController.cpp
+    ShowTransport.cpp)
 
 target_include_directories(castcue_control PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 

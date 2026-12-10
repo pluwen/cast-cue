@@ -27,6 +27,7 @@ target_link_libraries(castcue_tests PRIVATE
     juce::juce_core
     juce::juce_audio_devices
     castcue_model
+    castcue_control
     castcue_formats
     castcue_audio
     juce::juce_recommended_config_flags)
