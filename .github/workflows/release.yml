@@ -21,6 +21,9 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
+      - name: Configure git for the SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out repository
         uses: actions/checkout@v4
         with:
@@ -78,6 +81,9 @@ jobs:
     env:
       VERSION: ${{ needs.validate.outputs.version }}
     steps:
+      - name: Configure git for the SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out repository
         uses: actions/checkout@v4
         with:
@@ -129,6 +135,9 @@ jobs:
       VERSION: ${{ needs.validate.outputs.version }}
       PRERELEASE: ${{ needs.validate.outputs.prerelease }}
     steps:
+      - name: Configure git for the SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out repository
         uses: actions/checkout@v4
         with:
