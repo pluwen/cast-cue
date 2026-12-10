@@ -96,25 +96,25 @@ void PlaylistTable::paintListBoxItem(int row, juce::Graphics& g, int width, int 
     g.setFont(theme::uiFont(14.0f, isCurrentRow));
     if (track.playable) {
         g.setColour(theme::text);
-        g.drawText(track.title, titleX, 0, artistX - titleX - 14.0f, height,
+        g.drawText(track.title, (int)titleX, 0, (int)(artistX - titleX - 14.0f), height,
                    juce::Justification::centredLeft);
     } else {
         g.setColour(theme::danger);
         juce::String reason = loc.tr("error." + track.errorReason);
         if (reason.isEmpty())
             reason = track.errorReason;
-        g.drawText(track.title + "  (" + reason + ")", titleX, 0, artistX - titleX - 14.0f, height,
-                   juce::Justification::centredLeft);
+        g.drawText(track.title + "  (" + reason + ")", (int)titleX, 0,
+                   (int)(artistX - titleX - 14.0f), height, juce::Justification::centredLeft);
     }
 
     // Artist and duration.
     g.setColour(theme::textMuted);
-    g.drawText(track.artist, artistX, 0, artistWidth - 12.0f, height,
+    g.drawText(track.artist, (int)artistX, 0, (int)(artistWidth - 12.0f), height,
                juce::Justification::centredLeft);
 
     g.setFont(theme::monoFont(13.0f));
     g.setColour(theme::textMuted);
-    g.drawText(formatDuration(track.durationSeconds), durationX, 0, durationWidth, height,
+    g.drawText(formatDuration(track.durationSeconds), (int)durationX, 0, (int)durationWidth, height,
                juce::Justification::centredRight);
 
     // Playing row: thin progress strip along the bottom edge.

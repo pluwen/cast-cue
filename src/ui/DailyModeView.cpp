@@ -184,7 +184,7 @@ void DailyModeView::timerCallback() {
 
     if (!userDraggingPosition) {
         positionSlider.setEnabled(duration > 0.0);
-        if (duration > 0.0 && positionSlider.getMaximum() != duration)
+        if (duration > 0.0 && !juce::exactlyEqual(positionSlider.getMaximum(), duration))
             positionSlider.setRange(0.0, duration, 0.001);
         positionSlider.setValue(position, juce::dontSendNotification);
     }
