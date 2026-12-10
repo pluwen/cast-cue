@@ -1,0 +1,15 @@
+# Build trees
+build/
+build-*/
+cmake-build-*/
+
+# IDE state
+.vscode/
+.idea/
+xcuserdata/
+*.xcodeproj
+*.xcworkspace
+
+# OS noise
+.DS_Store
+Thumbs.db

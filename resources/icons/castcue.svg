@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- CastCue app icon: an amber play button on a dark slate plate, sound waves fanning out to the right. -->
+  <rect width="1024" height="1024" rx="224" fill="#1C2333"/>
+  <path d="M372 340 L668 512 L372 684 Z" fill="#FFB020"/>
+  <path d="M778 410 A150 150 0 0 1 778 614" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" opacity="0.9"/>
+  <path d="M836 355 A230 230 0 0 1 836 669" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" opacity="0.55"/>
+</svg>

@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in CastCue does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug. Please fill in the details below — they matter for audio problems.
+  - type: input
+    id: version
+    attributes:
+      label: CastCue version
+      placeholder: e.g. 0.2.0 or a commit hash
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: driver
+    attributes:
+      label: Audio driver type
+      options:
+        - WASAPI (shared)
+        - WASAPI (exclusive)
+        - ASIO
+        - DirectSound
+        - CoreAudio
+        - Not sure / not audio related
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Audio device / interface
+      placeholder: e.g. Yamaha AG06, Behringer UMC22, built-in output
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Logs, screenshots, sample files (audio files must be your own recordings or freely licensed).

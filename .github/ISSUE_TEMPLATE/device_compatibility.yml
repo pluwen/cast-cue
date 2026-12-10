@@ -1,0 +1,69 @@
+name: Audio device / mixer compatibility report
+description: Report how CastCue behaves with a specific audio interface, mixer or MIDI controller
+labels: [device-report]
+body:
+  - type: markdown
+    attributes:
+      value: These reports build the community-tested device list. Fill one in per device.
+  - type: input
+    id: device
+    attributes:
+      label: Device name and model
+      placeholder: e.g. Zoom L-12, MOTU M2, AKAI LPD8
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Device type
+      options:
+        - Audio interface
+        - Mixer / console
+        - MIDI controller
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: driver
+    attributes:
+      label: Driver used
+      options:
+        - WASAPI (shared)
+        - WASAPI (exclusive)
+        - ASIO
+        - DirectSound
+        - CoreAudio
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: input
+    id: castcue-version
+    attributes:
+      label: CastCue version
+    validations:
+      required: true
+  - type: dropdown
+    id: playback
+    attributes:
+      label: Does playback work?
+      options:
+        - Yes, stable
+        - Works with issues
+        - No
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Sample rate / buffer size used, channel configuration, latency impression, MIDI behaviour, anything unusual.
