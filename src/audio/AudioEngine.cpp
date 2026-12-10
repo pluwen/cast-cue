@@ -32,7 +32,10 @@ void AudioEngine::shutdown() {
 
     running = false;
     player.stopAllVoices();
+    showPlayer.stopAllVoices(0.05f);
     sourcePlayer.setSource(nullptr);
+    mixer.removeInputSource(&player);
+    mixer.removeInputSource(&showPlayer);
     deviceManager.removeAudioCallback(&sourcePlayer);
     deviceManager.closeAudioDevice();
     if (bufferingThread.isThreadRunning())
@@ -52,8 +55,10 @@ void AudioEngine::openDevice() {
     }
     juce::ignoreUnused(error); // a failed open is reported through the UI watchdog
 
+    mixer.addInputSource(&player, false);
+    mixer.addInputSource(&showPlayer, false);
     deviceManager.addAudioCallback(&sourcePlayer);
-    sourcePlayer.setSource(&player);
+    sourcePlayer.setSource(&mixer);
     syncRoutingFromSetup();
 
     juce::AudioDeviceManager::AudioDeviceSetup setup;
@@ -84,6 +89,7 @@ void AudioEngine::syncRoutingFromSetup() {
         }
     }
     player.setOutputChannelOffset(firstEnabled < 0 ? 0 : firstEnabled);
+    showPlayer.setOutputChannelOffset(firstEnabled < 0 ? 0 : firstEnabled);
 }
 
 juce::String AudioEngine::getDeviceSummary() const {

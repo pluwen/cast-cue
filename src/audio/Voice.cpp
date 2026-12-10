@@ -4,8 +4,8 @@
 #include "Voice.h"
 
 namespace castcue {
-Voice::Voice(juce::TimeSliceThread& bufferingThread, int trackIndexToUse)
-    : bufferingThread(bufferingThread), trackIndex(trackIndexToUse) {}
+Voice::Voice(juce::TimeSliceThread& threadToUse, int trackIndexToUse)
+    : bufferingThread(threadToUse), trackIndex(trackIndexToUse) {}
 
 Voice::~Voice() {
     // Tears down the whole chain; BufferingAudioSource detaches itself from
@@ -78,13 +78,19 @@ void Voice::rtRender(juce::AudioBuffer<float>& mixOut, int numSamples) {
 
     const RtState state = (RtState)rtState.load(std::memory_order_relaxed);
 
-    if (stopRequested.load(std::memory_order_relaxed) && state != RtState::paused)
+    if (stopRequested.load(std::memory_order_relaxed) && state != RtState::paused) {
         rtState.store((int)RtState::pausing, std::memory_order_relaxed);
-    else if (pauseRequested.load(std::memory_order_relaxed) && state == RtState::playing)
+        // Pausing and stopping fade through zero: the retired/parked decision
+        // below waits for the gain to actually reach it.
+        gain.setTarget(0.0f);
+    } else if (pauseRequested.load(std::memory_order_relaxed) && state == RtState::playing) {
         rtState.store((int)RtState::pausing, std::memory_order_relaxed);
-    else if (!pauseRequested.load(std::memory_order_relaxed) &&
-             !stopRequested.load(std::memory_order_relaxed) && state == RtState::paused)
+        gain.setTarget(0.0f);
+    } else if (!pauseRequested.load(std::memory_order_relaxed) &&
+               !stopRequested.load(std::memory_order_relaxed) && state == RtState::paused) {
         rtState.store((int)RtState::playing, std::memory_order_relaxed);
+        gain.setTarget(baseGainTarget.load(std::memory_order_relaxed));
+    }
 
     const RtState effective = (RtState)rtState.load(std::memory_order_relaxed);
     const bool renderSamples = (effective == RtState::playing || effective == RtState::pausing);
@@ -109,7 +115,6 @@ void Voice::rtRender(juce::AudioBuffer<float>& mixOut, int numSamples) {
         mixOut.addFrom(0, i, renderBuffer, 0, i, 1, g);
         mixOut.addFrom(1, i, renderBuffer, 1, i, 1, g);
     }
-
     // Fade-out bookkeeping.
     if (effective == RtState::pausing && gain.getCurrent() == 0.0f) {
         if (stopRequested.load(std::memory_order_relaxed))

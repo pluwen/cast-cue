@@ -3,6 +3,7 @@ add_library(castcue_audio STATIC
     LevelMeterState.cpp
     Voice.cpp
     DailyPlayer.cpp
+    ShowPlayer.cpp
     AudioEngine.cpp)
 
 target_include_directories(castcue_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

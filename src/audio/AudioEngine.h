@@ -4,6 +4,7 @@
 #pragma once
 
 #include "DailyPlayer.h"
+#include "ShowPlayer.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_events/juce_events.h>
@@ -33,6 +34,7 @@ public:
     void shutdown();
 
     DailyPlayer& getPlayer() noexcept { return player; }
+    ShowPlayer& getShowPlayer() noexcept { return showPlayer; }
     juce::AudioDeviceManager& getDeviceManager() noexcept { return deviceManager; }
 
     /** Short device description for the header bar, e.g. "CoreAudio: Display (48 kHz)". */
@@ -54,7 +56,12 @@ private:
     juce::AudioDeviceManager deviceManager;
     juce::AudioSourcePlayer sourcePlayer;
     juce::TimeSliceThread bufferingThread{"CastCue audio buffering"};
+
+    // Both mode players sum into the device through one mixer; each keeps its
+    // own voice machinery (gapless hand-over vs. multi-cue slots).
+    juce::MixerAudioSource mixer;
     DailyPlayer player{bufferingThread};
+    ShowPlayer showPlayer{bufferingThread};
 
     OutputConfig config;
     double activeRate = 0.0;

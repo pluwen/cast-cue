@@ -46,7 +46,14 @@ public:
     bool isNaturalEnd() const noexcept { return naturalEnd.load(std::memory_order_relaxed); }
 
     /** Per-voice gain target (the cue/track level). */
-    void setGainTarget(float value) noexcept { gain.setTarget(value); }
+    void setGainTarget(float value) noexcept {
+        baseGainTarget.store(juce::jlimit(0.0f, 4.0f, value), std::memory_order_relaxed);
+        gain.setTarget(value);
+    }
+
+    /** Length of the glide toward the target: the cue fade-in when arming,
+        the cue fade-out when stopping. Control thread only. */
+    void setGainRampSeconds(float seconds) noexcept { gain.setRampSeconds(seconds); }
 
     /** Control thread: move the play position. */
     void setPositionSeconds(double seconds);
@@ -71,6 +78,9 @@ private:
 
     GainRamp gain;
     std::atomic<bool> pauseRequested{false};
+    // The audible level the voice was playing at; restored when a paused
+    // voice resumes (pausing zeroes the gain target on the audio thread).
+    std::atomic<float> baseGainTarget{1.0f};
     std::atomic<bool> stopRequested{false};
     std::atomic<bool> naturalEnd{false};
     std::atomic<int> rtState{(int)RtState::playing};
