@@ -17,7 +17,7 @@ Per platform:
 ## Get the source
 
 ```bash
-git clone https://github.com/pluwen/CastCue.git
+git clone https://github.com/pluwen/cast-cue.git
 cd CastCue
 ```
 

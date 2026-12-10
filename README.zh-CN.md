@@ -24,7 +24,7 @@ CastCue 正在积极开发中，尚未发布安装包。日常播放（播放列
 - **macOS：** Xcode 12.4 及以上（或 Command Line Tools）。
 
 ```bash
-git clone https://github.com/pluwen/CastCue.git
+git clone https://github.com/pluwen/cast-cue.git
 cd CastCue
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release          # Windows 加 -A x64
 cmake --build build --config Release --parallel

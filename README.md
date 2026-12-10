@@ -24,7 +24,7 @@ You need git, CMake 3.24 or newer, and a C++20 toolchain:
 - **macOS:** Xcode 12.4 or newer (or the Command Line Tools).
 
 ```bash
-git clone https://github.com/pluwen/CastCue.git
+git clone https://github.com/pluwen/cast-cue.git
 cd CastCue
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release          # Windows: add -A x64
 cmake --build build --config Release --parallel

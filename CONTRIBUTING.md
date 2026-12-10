@@ -7,7 +7,7 @@ Thanks for considering a contribution. This document covers development setup, t
 Follow [docs/development/building.md](docs/development/building.md) for the full walk-through. The short version:
 
 ```bash
-git clone https://github.com/pluwen/CastCue.git
+git clone https://github.com/pluwen/cast-cue.git
 cd CastCue
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
@@ -47,4 +47,4 @@ Tip for some networks: if git talking to GitHub stalls or dies mid-transfer, `gi
 
 ## Questions and community
 
-[GitHub Discussions](https://github.com/pluwen/CastCue/discussions) is open for questions, setup advice and show-experience sharing. Issue templates exist for bugs, feature requests and audio-device compatibility reports — the last one feeds the community-tested device list.
+[GitHub Discussions](https://github.com/pluwen/cast-cue/discussions) is open for questions, setup advice and show-experience sharing. Issue templates exist for bugs, feature requests and audio-device compatibility reports — the last one feeds the community-tested device list.
