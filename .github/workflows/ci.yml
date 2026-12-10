@@ -1,13 +1,20 @@
 name: CI
 
+# Branch pushes and pull requests run build + tests + lint.
+# Version tags (v0.1.0, v0.2.0-beta.1, ...) additionally package and publish
+# a GitHub release from the same build.
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -41,6 +48,46 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Package (macOS)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -eux
+          version="${GITHUB_REF_NAME#v}"
+          stage="$RUNNER_TEMP/dmg-stage"
+          mkdir -p "$stage/licenses"
+          cp -R "build/src/app/CastCue_artefacts/Release/CastCue.app" "$stage/"
+          cp resources/licenses/* "$stage/licenses/"
+          hdiutil create -volname "CastCue $version" -srcfolder "$stage" -ov -format UDZO \
+            "CastCue-$version-macos-universal.dmg"
+
+      - name: Package (Windows)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $stage = "$env:RUNNER_TEMP\portable\CastCue"
+          New-Item -ItemType Directory -Force -Path "$stage\licenses" | Out-Null
+          Copy-Item "build\src\app\CastCue_artefacts\Release\CastCue.exe" "$stage\"
+          Copy-Item resources\licenses\* "$stage\licenses\"
+          Compress-Archive -Path "$env:RUNNER_TEMP\portable\*" -DestinationPath "CastCue-$version-windows-x64-portable.zip"
+
+      - name: Upload package artifact (macOS)
+        if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-macOS
+          path: CastCue-*.dmg
+          if-no-files-found: error
+
+      - name: Upload package artifact (Windows)
+        if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-Windows
+          path: CastCue-*.zip
+          if-no-files-found: error
+
   lint:
     name: Format & license headers
     runs-on: ubuntu-latest
@@ -72,3 +119,84 @@ jobs:
 
       - name: Check license headers
         run: cmake -P scripts/check_spdx.cmake
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure git for the SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Validate tag against project version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          cmake_version=$(sed -n 's/.*VERSION \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' CMakeLists.txt | head -1)
+          echo "tag base: $base / cmake version: $cmake_version"
+          if [ "$base" != "$cmake_version" ]; then
+            echo "Tag version does not match CMakeLists.txt project version"
+            exit 1
+          fi
+
+      - name: Extract release notes
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          python3 scripts/extract_changelog.py "$base" > release-notes.md
+          cat release-notes.md
+          grep -q "### English" release-notes.md
+          grep -q "### 中文" release-notes.md
+
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+          pattern: package-*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd packages
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Compose final notes
+        run: |
+          {
+            cat release-notes.md
+            echo
+            echo "### Checksums"
+            echo '```'
+            cat packages/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "### License"
+            echo "CastCue source is MIT-licensed. These binaries link JUCE 9, used under the"
+            echo "GNU AGPLv3, so the binaries are distributed as a whole under AGPLv3."
+            echo "See THIRD_PARTY_NOTICES.md and the bundled licenses for details."
+            echo
+            echo "### Signing"
+            echo "Preview builds are not code-signed yet; SmartScreen/Gatekeeper may warn."
+          } > final-notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          args=()
+          case "$tag" in
+            *-*) args+=(--prerelease) ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" \
+            --title "CastCue $GITHUB_REF_NAME" \
+            --notes-file final-notes.md \
+            "${args[@]}" \
+            packages/*
