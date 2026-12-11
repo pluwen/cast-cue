@@ -174,3 +174,4 @@ TEST_CASE("show player rejects voices without a free slot or a reader", "[audio]
 
     bufferingThread.stopThread(1000);
 }
+
