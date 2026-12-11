@@ -14,7 +14,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
 SVG = REPO / "resources/icons/castcue-icon-macos.svg"
-OUT = REPO / "src/app/icons/CastCue.png"
+OUT = REPO / "resources/icons/CastCue.png"
 BROWSERS = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",

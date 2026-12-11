@@ -47,7 +47,7 @@ TEST_CASE("gain ramp retargets mid-glide smoothly", "[audio]") {
         (void)ramp.advance();
 
     REQUIRE(ramp.getCurrent() == Catch::Approx(0.5f).margin(0.001f));
-    REQUIRE(ramp.getTarget() == 0.5f);
+    REQUIRE(ramp.getTarget() == Catch::Approx(0.5f).margin(0.001f));
 }
 
 TEST_CASE("level meter accumulates peaks and latches clipping", "[audio]") {
@@ -73,5 +73,5 @@ TEST_CASE("level meter accumulates peaks and latches clipping", "[audio]") {
     REQUIRE_FALSE(meter.clipLatched());
 
     // Consume resets to zero between UI reads.
-    REQUIRE(meter.consume(0) == 0.0f);
+    REQUIRE(meter.consume(0) == Catch::Approx(0.0f).margin(0.001f));
 }

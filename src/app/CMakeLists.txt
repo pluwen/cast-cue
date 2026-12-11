@@ -7,7 +7,7 @@ juce_add_gui_app(CastCue
 # JUCE bakes the icon into the bundle plist at configure time, so the icon
 # property must be set before that pipeline runs. juce_add_gui_app() always
 # runs it internally, so set the property and re-run the bundle generation.
-set(CASTCUE_APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/icons/CastCue.png)
+set(CASTCUE_APP_ICON ${CMAKE_SOURCE_DIR}/resources/icons/CastCue.png)
 set_target_properties(CastCue PROPERTIES
     JUCE_ICON_BIG "${CASTCUE_APP_ICON}")
 _juce_generate_icon(CastCue CastCue)

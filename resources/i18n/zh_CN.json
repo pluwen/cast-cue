@@ -45,5 +45,9 @@
   "error.read": "无法读取该文件",
   "daily.nowPlaying": "当前曲目",
   "daily.noTrack": "尚未播放——把音频文件或文件夹拖进来",
-  "bar.mainOutput": "主输出"
+  "bar.mainOutput": "主输出",
+  "ui": {
+    "lock": "锁定控制",
+    "unlock": "解锁控制"
+  }
 }

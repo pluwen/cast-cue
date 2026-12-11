@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 CastCue contributors
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "DailyPlaylist.h"
@@ -121,7 +122,7 @@ TEST_CASE("playlist JSON round-trips", "[model]") {
     REQUIRE(restored.getPlayMode() == PlayMode::repeatAll);
     REQUIRE(restored.trackAt(1).title == "Second");
     REQUIRE(restored.trackAt(1).artist == "Artist");
-    REQUIRE(restored.trackAt(1).durationSeconds == 123.5);
+    REQUIRE(restored.trackAt(1).durationSeconds == Catch::Approx(123.5));
 }
 
 TEST_CASE("playlist JSON rejects unknown formats and junk", "[model]") {

@@ -4,7 +4,9 @@
 #include "MainWindow.h"
 
 #include "AudioEngine.h"
+#include "BinaryData.h"
 #include "DailyController.h"
+#include "IconButton.h"
 #include "OutputVolumeStrip.h"
 #include "SettingsDialog.h"
 #include "ShowController.h"
@@ -14,38 +16,18 @@
 
 namespace castcue {
 namespace {
-/** Small brand mark: rounded plate, amber play triangle, sound arcs. */
+/** Small brand mark: the app icon artwork (see resources/icons). */
 class LogoComponent : public juce::Component {
 public:
     void paint(juce::Graphics& g) override {
-        auto area = getLocalBounds().toFloat();
-        const float side = juce::jmin(area.getWidth(), area.getHeight());
-        auto plate = area.withSizeKeepingCentre(side, side);
-        g.setColour(theme::panel);
-        g.fillRoundedRectangle(plate, side * 0.25f);
-
-        const float scale = side / 26.0f;
-        juce::Path triangle;
-        const float cx = plate.getCentreX() - 1.5f * scale;
-        const float cy = plate.getCentreY();
-        const float h = 3.4f * scale;
-        triangle.addTriangle(cx - 2.6f * scale, cy - h, cx - 2.6f * scale, cy + h, cx + h * 0.88f,
-                             cy);
-        g.setColour(theme::accent);
-        g.fillPath(triangle);
-
-        for (const float radius : {4.6f, 8.0f}) {
-            juce::Path arc;
-            const float r = radius * scale * 0.92f;
-            arc.addArc(cx - r, cy - r, r * 2.0f, r * 2.0f, -1.05f, 1.05f, true);
-            g.setColour(theme::accent);
-            juce::Path stroke;
-            stroke.addPath(arc);
-            juce::PathStrokeType(1.4f * scale, juce::PathStrokeType::curved)
-                .createStrokedPath(stroke, arc, juce::AffineTransform(), 4.0f);
-            g.fillPath(stroke);
-        }
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImageWithin(logoImage, 0, 0, getWidth(), getHeight(),
+                          juce::RectanglePlacement::centred, false);
     }
+
+private:
+    juce::Image logoImage =
+        juce::ImageCache::getFromMemory(BinaryData::CastCue_png, BinaryData::CastCue_pngSize);
 };
 
 /** Pill-shaped status chip (device summary, MIDI status). */
@@ -99,32 +81,6 @@ private:
     juce::String text;
     bool dot = false;
 };
-
-/** Lock button placeholder (lock mode arrives with the control milestone). */
-class LockButton : public juce::Button {
-public:
-    LockButton() : juce::Button("lock") { setEnabled(false); }
-
-    void paintButton(juce::Graphics& g, bool, bool) override {
-        auto area = getLocalBounds().toFloat();
-        g.setColour(theme::panel);
-        g.fillRoundedRectangle(area, 8.0f);
-        g.setColour(theme::borderStrong);
-        g.drawRoundedRectangle(area.reduced(0.5f), 8.0f, 1.0f);
-
-        auto body =
-            juce::Rectangle<float>(area.getCentreX() - 7.0f, area.getCentreY() - 1.5f, 14.0f, 9.5f);
-        g.setColour(theme::textFaint);
-        g.fillRoundedRectangle(body, 2.0f);
-        juce::Path shackle;
-        const float cx = area.getCentreX();
-        const float cy = area.getCentreY() - 1.5f;
-        shackle.addArc(cx - 3.5f, cy - 6.5f, 7.0f, 10.0f, juce::MathConstants<float>::pi, 0.0f);
-        juce::Path stroke;
-        juce::PathStrokeType(1.6f).createStrokedPath(stroke, shackle);
-        g.fillPath(stroke);
-    }
-};
 } // namespace
 
 class MainWindow::Content : public juce::Component,
@@ -138,12 +94,14 @@ public:
           showView(showControllerToUse, localizationToUse) {
         addAndMakeVisible(logo);
         addAndMakeVisible(appTitle);
-        addAndMakeVisible(versionLabel);
         addAndMakeVisible(dailyButton);
         addAndMakeVisible(showButton);
         addAndMakeVisible(deviceButton);
         addAndMakeVisible(midiChip);
         addAndMakeVisible(lockButton);
+        addAndMakeVisible(unlockButton);
+        unlockButton.setVisible(false);
+        addAndMakeVisible(muteButton);
         addAndMakeVisible(volumeStrip);
         addAndMakeVisible(volumeSlider);
         addAndMakeVisible(dailyView);
@@ -164,6 +122,9 @@ public:
 
         dailyButton.onClick = [this] { setMode(true); };
         showButton.onClick = [this] { setMode(false); };
+        lockButton.onClick = [this] { setLocked(true); };
+        unlockButton.onClick = [this] { setLocked(false); };
+        muteButton.onClick = [this] { dailyController.toggleMute(); };
 
         deviceButton.onClick = [this] {
             if (settingsDialog == nullptr)
@@ -175,9 +136,6 @@ public:
 
         appTitle.setFont(theme::uiFont(15.0f, true));
         appTitle.setColour(juce::Label::textColourId, theme::text);
-        versionLabel.setFont(theme::monoFont(12.0f));
-        versionLabel.setColour(juce::Label::textColourId, theme::textFaint);
-        versionLabel.setText(CASTCUE_VERSION, juce::dontSendNotification);
 
         loc.addChangeListener(this);
         dailyController.transportChanged.addChangeListener(this);
@@ -200,14 +158,15 @@ public:
         auto header = area.removeFromTop(52);
         {
             auto strip = header.reduced(20, 0);
-            logo.setBounds(strip.removeFromLeft(26).removeFromTop(26).translated(0, 0));
+            logo.setBounds(strip.removeFromLeft(32).removeFromTop(32).translated(0, 8));
             strip.removeFromLeft(10);
             appTitle.setBounds(strip.removeFromLeft(76).removeFromTop(52));
             strip.removeFromLeft(10);
-            strip.removeFromLeft(12);
-            versionLabel.setBounds(strip.removeFromLeft(60).removeFromTop(52));
 
             lockButton.setBounds(strip.removeFromRight(36).removeFromTop(36).translated(0, 8));
+            unlockButton.setBounds(lockButton.getBounds());
+            strip.removeFromRight(6);
+            muteButton.setBounds(strip.removeFromRight(36).removeFromTop(36).translated(0, 8));
             strip.removeFromRight(6);
             volumeStrip.setBounds(strip.removeFromRight(44));
             strip.removeFromRight(6);
@@ -243,15 +202,38 @@ private:
         dailyButton.setButtonText(loc.tr("mode.daily"));
         showButton.setButtonText(loc.tr("mode.show"));
         midiChip.setText("MIDI");
+        lockButton.setDescription(loc.tr("ui.lock"));
+        unlockButton.setDescription(loc.tr("ui.unlock"));
+        muteButton.setDescription(loc.tr("transport.mute"));
         showView.updateTexts();
         refreshDeviceSummary();
+        refreshMute();
+    }
+
+    void setLocked(bool lockedToUse) {
+        locked = lockedToUse;
+        lockButton.setVisible(!locked);
+        unlockButton.setVisible(locked);
+        dailyButton.setEnabled(!locked);
+        showButton.setEnabled(!locked);
+        deviceButton.setEnabled(!locked);
+        volumeSlider.setEnabled(!locked);
+        muteButton.setEnabled(!locked);
+        dailyView.setEnabled(!locked);
+        showView.setEnabled(!locked);
+    }
+
+    void refreshMute() {
+        muteButton.setToggleState(dailyController.isMuted(), juce::dontSendNotification);
     }
 
     void changeListenerCallback(juce::ChangeBroadcaster* source) override {
         if (source == &loc)
             updateTexts();
-        else
+        else {
             refreshDeviceSummary();
+            refreshMute();
+        }
     }
 
     DailyController& dailyController;
@@ -261,16 +243,18 @@ private:
 
     LogoComponent logo;
     juce::Label appTitle;
-    juce::Label versionLabel;
     juce::TextButton dailyButton;
     juce::TextButton showButton;
     PillButton deviceButton{"Output", false};
     PillButton midiChip{"MIDI", true};
-    LockButton lockButton;
+    IconButton lockButton{BinaryData::lock_svg, BinaryData::lock_svgSize};
+    IconButton unlockButton{BinaryData::lockopen_svg, BinaryData::lockopen_svgSize};
+    IconButton muteButton{BinaryData::volumemute01_svg, BinaryData::volumemute01_svgSize};
     OutputVolumeStrip volumeStrip{dailyController};
     juce::Slider volumeSlider{juce::Slider::LinearVertical, juce::Slider::NoTextBox};
     std::unique_ptr<SettingsDialog> settingsDialog;
     bool showModeActive = false;
+    bool locked = false;
 };
 
 MainWindow::MainWindow(DailyController& dailyController, ShowController& showController,
@@ -278,10 +262,10 @@ MainWindow::MainWindow(DailyController& dailyController, ShowController& showCon
     : juce::DocumentWindow("CastCue", theme::pageBg, juce::DocumentWindow::allButtons) {
     setUsingNativeTitleBar(true);
     setResizable(true, false);
-    setResizeLimits(960, 600, 8192, 8192);
+    setResizeLimits(800, 600, 8192, 8192);
     content = std::make_unique<Content>(dailyController, showController, localization);
     setContentNonOwned(content.get(), true);
-    centreWithSize(1080, 680);
+    centreWithSize(800, 600);
     setVisible(true);
 }
 

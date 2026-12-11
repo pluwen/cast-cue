@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "BinaryData.h"
+#include "IconButton.h"
 #include "Localization.h"
 #include "PlaylistTable.h"
 #include "Theme.h"
@@ -51,19 +53,17 @@ private:
     WaveformBar waveform;
     int waveformTrackIndex = -2; // -2: nothing loaded yet, -1: no current track
 
-    // transport
-    juce::TextButton playButton, prevButton, stopButton, nextButton;
+    // transport (hugeicons SVG icons, see IconButton.h)
+    IconButton playButton{BinaryData::play_svg, BinaryData::play_svgSize};
+    IconButton pauseIcon{BinaryData::pause_svg, BinaryData::pause_svgSize};
+    IconButton prevButton{BinaryData::arrowleftdouble_svg, BinaryData::arrowleftdouble_svgSize};
+    IconButton stopButton{BinaryData::stop_svg, BinaryData::stop_svgSize};
+    IconButton nextButton{BinaryData::arrowrightdouble_svg, BinaryData::arrowrightdouble_svgSize};
     juce::ComboBox playModeBox;
 
     // library row
     juce::TextButton addFilesButton, addFolderButton, removeButton, clearButton;
     juce::Label emptyHint;
     std::shared_ptr<PlaylistTable> table; // shared: JUCE 9 checks model lifetime via weak_ptr
-
-    // bottom output bar
-    juce::Label mainOutputCaption;
-    juce::TextButton muteButton;
-
-    juce::Rectangle<int> bottomBarBounds;
 };
 } // namespace castcue

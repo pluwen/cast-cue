@@ -45,5 +45,9 @@
   "error.read": "Cannot read this file",
   "daily.nowPlaying": "Now playing",
   "daily.noTrack": "Nothing playing — drop files or folders above",
-  "bar.mainOutput": "MAIN OUTPUT"
+  "bar.mainOutput": "MAIN OUTPUT",
+  "ui": {
+    "lock": "Lock controls",
+    "unlock": "Unlock controls"
+  }
 }

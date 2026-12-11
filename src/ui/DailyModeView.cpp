@@ -25,6 +25,8 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     addAndMakeVisible(timeLabel);
     addAndMakeVisible(waveform);
     addAndMakeVisible(playButton);
+    addAndMakeVisible(pauseIcon);
+    pauseIcon.setVisible(false);
     addAndMakeVisible(prevButton);
     addAndMakeVisible(stopButton);
     addAndMakeVisible(nextButton);
@@ -34,14 +36,10 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     addAndMakeVisible(removeButton);
     addAndMakeVisible(clearButton);
     addAndMakeVisible(emptyHint);
-    addAndMakeVisible(mainOutputCaption);
-    addAndMakeVisible(muteButton);
 
     nowPlayingCaption.setJustificationType(juce::Justification::centredLeft);
     nowPlayingCaption.setFont(theme::uiFont(11.0f));
     nowPlayingCaption.setColour(juce::Label::textColourId, theme::textFaint);
-    mainOutputCaption.setFont(theme::uiFont(11.0f));
-    mainOutputCaption.setColour(juce::Label::textColourId, theme::textFaint);
     trackTitleLabel.setFont(theme::uiFont(26.0f, true));
     trackTitleLabel.setColour(juce::Label::textColourId, theme::text);
     timeLabel.setFont(theme::monoFont(34.0f));
@@ -68,7 +66,6 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     };
     stopButton.onClick = [this] { controller.stop(); };
     nextButton.onClick = [this] { controller.next(); };
-    muteButton.onClick = [this] { controller.toggleMute(); };
 
     addFilesButton.onClick = [this] { addFilesDialog(); };
     addFolderButton.onClick = [this] { addFolderDialog(); };
@@ -99,12 +96,6 @@ DailyModeView::~DailyModeView() {
 
 void DailyModeView::paint(juce::Graphics& g) {
     g.fillAll(theme::pageBg);
-    if (!bottomBarBounds.isEmpty()) {
-        g.setColour(theme::surface);
-        g.fillRoundedRectangle(bottomBarBounds.toFloat(), 10.0f);
-        g.setColour(theme::border);
-        g.drawRoundedRectangle(bottomBarBounds.toFloat().reduced(0.5f), 10.0f, 1.0f);
-    }
 }
 
 void DailyModeView::resized() {
@@ -121,13 +112,14 @@ void DailyModeView::resized() {
 
     // --- transport row ---------------------------------------------------------
     auto transport = area.removeFromTop(72).reduced(24, 0);
-    prevButton.setBounds(transport.removeFromLeft(52).removeFromTop(44));
+    prevButton.setBounds(transport.removeFromLeft(48).removeFromTop(44));
     transport.removeFromLeft(10);
-    playButton.setBounds(transport.removeFromLeft(140).removeFromTop(56).translated(0, -6));
+    playButton.setBounds(transport.removeFromLeft(64).removeFromTop(60).translated(0, -10));
+    pauseIcon.setBounds(playButton.getBounds());
     transport.removeFromLeft(10);
-    stopButton.setBounds(transport.removeFromLeft(52).removeFromTop(44));
+    stopButton.setBounds(transport.removeFromLeft(48).removeFromTop(44));
     transport.removeFromLeft(10);
-    nextButton.setBounds(transport.removeFromLeft(52).removeFromTop(44));
+    nextButton.setBounds(transport.removeFromLeft(48).removeFromTop(44));
 
     // --- library row -----------------------------------------------------------
     auto library = area.removeFromTop(44).reduced(24, 0);
@@ -139,14 +131,6 @@ void DailyModeView::resized() {
     addFolderButton.setBounds(library.removeFromRight(104).removeFromTop(32).translated(0, 4));
     library.removeFromRight(8);
     addFilesButton.setBounds(library.removeFromRight(104).removeFromTop(32).translated(0, 4));
-
-    // --- bottom output bar -------------------------------------------------------
-    auto bottom = area.removeFromBottom(76);
-    bottomBarBounds = bottom.reduced(16, 8);
-    auto barContent = bottom.reduced(40, 0).removeFromTop(56);
-
-    mainOutputCaption.setBounds(barContent.removeFromTop(20));
-    muteButton.setBounds(barContent.removeFromRight(76).removeFromTop(32));
 
     // --- playlist ------------------------------------------------------------------
     table->setBounds(area);
@@ -202,10 +186,8 @@ void DailyModeView::refreshTransport() {
     }
     trackTitleLabel.setText(trackText, juce::dontSendNotification);
 
-    playButton.setButtonText(audible ? loc.tr("transport.pause") : loc.tr("transport.play"));
-    muteButton.setButtonText(controller.isMuted() ? loc.tr("transport.unmute")
-                                                  : loc.tr("transport.mute"));
-    muteButton.setToggleState(controller.isMuted(), juce::dontSendNotification);
+    playButton.setVisible(!audible);
+    pauseIcon.setVisible(audible);
 }
 
 void DailyModeView::updatePlayModeFromController() {
@@ -227,10 +209,11 @@ void DailyModeView::updatePlayModeFromController() {
 
 void DailyModeView::updateTexts() {
     nowPlayingCaption.setText(loc.tr("daily.nowPlaying"), juce::dontSendNotification);
-    mainOutputCaption.setText(loc.tr("bar.mainOutput"), juce::dontSendNotification);
-    prevButton.setButtonText(loc.tr("transport.previous"));
-    nextButton.setButtonText(loc.tr("transport.next"));
-    stopButton.setButtonText(loc.tr("transport.stop"));
+    playButton.setDescription(loc.tr("transport.play"));
+    pauseIcon.setDescription(loc.tr("transport.pause"));
+    prevButton.setDescription(loc.tr("transport.previous"));
+    stopButton.setDescription(loc.tr("transport.stop"));
+    nextButton.setDescription(loc.tr("transport.next"));
     addFilesButton.setButtonText(loc.tr("daily.addFiles"));
     addFolderButton.setButtonText(loc.tr("daily.addFolder"));
     removeButton.setButtonText(loc.tr("daily.removeSelected"));
