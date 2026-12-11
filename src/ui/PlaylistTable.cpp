@@ -116,23 +116,6 @@ void PlaylistTable::paintListBoxItem(int row, juce::Graphics& g, int width, int 
     g.setColour(theme::textMuted);
     g.drawText(formatDuration(track.durationSeconds), (int)durationX, 0, (int)durationWidth, height,
                juce::Justification::centredRight);
-
-    // Playing row: thin progress strip along the bottom edge.
-    if (isCurrentRow) {
-        const double duration = controller.getDurationSeconds();
-        const double position = controller.getPositionSeconds();
-        const float progress =
-            duration > 0.0 ? (float)juce::jlimit(0.0, 1.0, position / duration) : 0.0f;
-
-        auto trackRect =
-            juce::Rectangle<float>(pad, (float)height - 5.0f, width - pad * 2.0f, 3.0f);
-        g.setColour(theme::barTrack);
-        g.fillRoundedRectangle(trackRect, 1.5f);
-        if (progress > 0.0f) {
-            g.setColour(theme::accent);
-            g.fillRoundedRectangle(trackRect.withWidth(trackRect.getWidth() * progress), 1.5f);
-        }
-    }
 }
 
 void PlaylistTable::listBoxItemDoubleClicked(int row, const juce::MouseEvent&) {

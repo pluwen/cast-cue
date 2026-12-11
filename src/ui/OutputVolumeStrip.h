@@ -10,10 +10,10 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace castcue {
-/** Compact stereo output control for the window header: two vertical bars
-    (left / right) that double as a live level meter and a master-volume
-    fader. Dragging vertically on the bars sets the master volume; a clip dot
-    above the bars latches on clipping and resets on click. */
+/** Compact stereo level display for the window header: two vertical bars
+    (left / right) showing the output peaks. Display only — the volume fader
+    lives in its own control next to this strip. A clip dot above the bars
+    latches on clipping and resets on click. */
 class OutputVolumeStrip : public juce::Component, private juce::Timer {
 public:
     explicit OutputVolumeStrip(DailyController& controllerToUse)
@@ -31,10 +31,9 @@ public:
         const auto rightBar = area.withX(area.getX() + barWidth + barGap).withWidth(barWidth);
 
         const bool muted = controller.isMuted();
-        const float volume = juce::jlimit(0.0f, 1.0f, controller.getVolume());
 
-        drawChannel(g, leftBar, display[0], volume, muted);
-        drawChannel(g, rightBar, display[1], volume, muted);
+        drawChannel(g, leftBar, display[0], muted);
+        drawChannel(g, rightBar, display[1], muted);
 
         // Channel labels under the bars.
         g.setFont(theme::uiFont(9.0f));
@@ -56,20 +55,8 @@ public:
             meter.resetClip();
             clipShown = false;
             repaint();
-            return;
         }
-        applyVolumeFrom(event.position.y);
-        dragging = true;
     }
-
-    void mouseDrag(const juce::MouseEvent& event) override {
-        if (dragging)
-            applyVolumeFrom(event.position.y);
-    }
-
-    void mouseUp(const juce::MouseEvent&) override { dragging = false; }
-
-    void mouseDoubleClick(const juce::MouseEvent&) override { controller.toggleMute(); }
 
 private:
     juce::Rectangle<float> barsBounds() const {
@@ -81,8 +68,8 @@ private:
     }
 
     static void drawChannel(juce::Graphics& g, const juce::Rectangle<float>& barRect, float level,
-                            float volume, bool muted) {
-        juce::Rectangle<float> bar = barRect;
+                            bool muted) {
+        auto bar = barRect;
         g.setColour(theme::barTrack);
         g.fillRoundedRectangle(bar, 3.0f);
 
@@ -92,18 +79,6 @@ private:
             g.setColour(muted ? theme::textFaint.withAlpha(0.4f) : theme::accent);
             g.fillRoundedRectangle(fill, 3.0f);
         }
-
-        // Volume handle line across the bar.
-        const float handleY = bar.getBottom() - bar.getHeight() * volume;
-        g.setColour(muted ? theme::textFaint : theme::textBright);
-        g.fillRect(bar.getX() - 2.0f, handleY - 0.75f, bar.getWidth() + 4.0f, 1.5f);
-    }
-
-    void applyVolumeFrom(float y) {
-        auto bars = barsBounds();
-        const float volume = juce::jlimit(0.0f, 1.0f, 1.0f - (y - bars.getY()) / bars.getHeight());
-        controller.setVolume(volume);
-        repaint();
     }
 
     void timerCallback() override {
@@ -119,7 +94,6 @@ private:
     LevelMeterState& meter;
     float display[2]{0.0f, 0.0f};
     bool clipShown = false;
-    bool dragging = false;
     static constexpr float barGap = 5.0f;
 };
 } // namespace castcue

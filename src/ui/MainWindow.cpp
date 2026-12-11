@@ -145,6 +145,7 @@ public:
         addAndMakeVisible(midiChip);
         addAndMakeVisible(lockButton);
         addAndMakeVisible(volumeStrip);
+        addAndMakeVisible(volumeSlider);
         addAndMakeVisible(dailyView);
         addAndMakeVisible(showView);
 
@@ -153,6 +154,13 @@ public:
         dailyButton.setRadioGroupId(4001);
         showButton.setRadioGroupId(4001);
         dailyButton.setToggleState(true, juce::dontSendNotification);
+
+        volumeSlider.setRange(0.0, 1.0, 0.01);
+        volumeSlider.setValue(dailyController.getVolume(), juce::dontSendNotification);
+        volumeSlider.setDoubleClickReturnValue(true, 0.8);
+        volumeSlider.onValueChange = [this] {
+            dailyController.setVolume((float)volumeSlider.getValue());
+        };
 
         dailyButton.onClick = [this] { setMode(true); };
         showButton.onClick = [this] { setMode(false); };
@@ -203,6 +211,8 @@ public:
             strip.removeFromRight(6);
             volumeStrip.setBounds(strip.removeFromRight(44));
             strip.removeFromRight(6);
+            volumeSlider.setBounds(strip.removeFromRight(22).removeFromTop(44).translated(0, 2));
+            strip.removeFromRight(8);
             midiChip.setBounds(strip.removeFromRight(92).removeFromTop(32).translated(0, 10));
             strip.removeFromRight(8);
             deviceButton.setBounds(strip.removeFromRight(230).removeFromTop(32).translated(0, 10));
@@ -258,6 +268,7 @@ private:
     PillButton midiChip{"MIDI", true};
     LockButton lockButton;
     OutputVolumeStrip volumeStrip{dailyController};
+    juce::Slider volumeSlider{juce::Slider::LinearVertical, juce::Slider::NoTextBox};
     std::unique_ptr<SettingsDialog> settingsDialog;
     bool showModeActive = false;
 };
