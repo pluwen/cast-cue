@@ -5,6 +5,7 @@
 
 #include "AudioEngine.h"
 #include "DailyController.h"
+#include "OutputVolumeStrip.h"
 #include "SettingsDialog.h"
 #include "ShowController.h"
 #include "Theme.h"
@@ -143,6 +144,7 @@ public:
         addAndMakeVisible(deviceButton);
         addAndMakeVisible(midiChip);
         addAndMakeVisible(lockButton);
+        addAndMakeVisible(volumeStrip);
         addAndMakeVisible(dailyView);
         addAndMakeVisible(showView);
 
@@ -198,7 +200,9 @@ public:
             versionLabel.setBounds(strip.removeFromLeft(60).removeFromTop(52));
 
             lockButton.setBounds(strip.removeFromRight(36).removeFromTop(36).translated(0, 8));
-            strip.removeFromRight(10);
+            strip.removeFromRight(6);
+            volumeStrip.setBounds(strip.removeFromRight(44));
+            strip.removeFromRight(6);
             midiChip.setBounds(strip.removeFromRight(92).removeFromTop(32).translated(0, 10));
             strip.removeFromRight(8);
             deviceButton.setBounds(strip.removeFromRight(230).removeFromTop(32).translated(0, 10));
@@ -253,6 +257,7 @@ private:
     PillButton deviceButton{"Output", false};
     PillButton midiChip{"MIDI", true};
     LockButton lockButton;
+    OutputVolumeStrip volumeStrip{dailyController};
     std::unique_ptr<SettingsDialog> settingsDialog;
     bool showModeActive = false;
 };

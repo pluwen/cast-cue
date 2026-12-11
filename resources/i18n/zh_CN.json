@@ -45,6 +45,5 @@
   "error.read": "无法读取该文件",
   "daily.nowPlaying": "当前曲目",
   "daily.noTrack": "尚未播放——把音频文件或文件夹拖进来",
-  "bar.mainOutput": "主输出",
-  "bar.mainVolume": "主音量"
+  "bar.mainOutput": "主输出"
 }

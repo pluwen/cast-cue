@@ -23,7 +23,7 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     addAndMakeVisible(nowPlayingCaption);
     addAndMakeVisible(trackTitleLabel);
     addAndMakeVisible(timeLabel);
-    addAndMakeVisible(positionSlider);
+    addAndMakeVisible(waveform);
     addAndMakeVisible(playButton);
     addAndMakeVisible(prevButton);
     addAndMakeVisible(stopButton);
@@ -35,35 +35,22 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     addAndMakeVisible(clearButton);
     addAndMakeVisible(emptyHint);
     addAndMakeVisible(mainOutputCaption);
-    addAndMakeVisible(mainVolumeCaption);
-    addAndMakeVisible(meterBar);
-    addAndMakeVisible(volumeSlider);
     addAndMakeVisible(muteButton);
-
-    meterBar.setMeter(&controller.getEngine().getPlayer().getMeter());
 
     nowPlayingCaption.setJustificationType(juce::Justification::centredLeft);
     nowPlayingCaption.setFont(theme::uiFont(11.0f));
     nowPlayingCaption.setColour(juce::Label::textColourId, theme::textFaint);
     mainOutputCaption.setFont(theme::uiFont(11.0f));
     mainOutputCaption.setColour(juce::Label::textColourId, theme::textFaint);
-    mainVolumeCaption.setFont(theme::uiFont(11.0f));
-    mainVolumeCaption.setColour(juce::Label::textColourId, theme::textFaint);
     trackTitleLabel.setFont(theme::uiFont(26.0f, true));
     trackTitleLabel.setColour(juce::Label::textColourId, theme::text);
     timeLabel.setFont(theme::monoFont(34.0f));
     timeLabel.setColour(juce::Label::textColourId, theme::accent);
     timeLabel.setJustificationType(juce::Justification::centredRight);
 
-    positionSlider.setRange(0.0, 1.0, 0.001);
-    positionSlider.onDragStart = [this] { userDraggingPosition = true; };
-    positionSlider.onValueChange = [this] {
-        if (userDraggingPosition)
-            controller.seekToSeconds(positionSlider.getValue());
-    };
-    positionSlider.onDragEnd = [this] {
-        userDraggingPosition = false;
-        controller.seekToSeconds(positionSlider.getValue());
+    waveform.onSeek = [this](double seconds) {
+        if (controller.getDurationSeconds() > 0.0)
+            controller.seekToSeconds(seconds);
     };
 
     playButton.onClick = [this] { controller.togglePlayPause(); };
@@ -82,10 +69,6 @@ DailyModeView::DailyModeView(DailyController& controllerToUse, Localization& loc
     stopButton.onClick = [this] { controller.stop(); };
     nextButton.onClick = [this] { controller.next(); };
     muteButton.onClick = [this] { controller.toggleMute(); };
-
-    volumeSlider.setRange(0.0, 1.0, 0.01);
-    volumeSlider.setValue(controller.getVolume(), juce::dontSendNotification);
-    volumeSlider.onValueChange = [this] { controller.setVolume((float)volumeSlider.getValue()); };
 
     addFilesButton.onClick = [this] { addFilesDialog(); };
     addFolderButton.onClick = [this] { addFolderDialog(); };
@@ -134,7 +117,7 @@ void DailyModeView::resized() {
     nowPlayingCaption.setBounds(heroPad.removeFromTop(18));
     timeLabel.setBounds(heroPad.removeFromRight(200).removeFromTop(46));
     trackTitleLabel.setBounds(heroPad.removeFromTop(44));
-    positionSlider.setBounds(heroPad.removeFromTop(30).reduced(0, 4));
+    waveform.setBounds(heroPad.removeFromTop(40).reduced(0, 4));
 
     // --- transport row ---------------------------------------------------------
     auto transport = area.removeFromTop(72).reduced(24, 0);
@@ -163,12 +146,7 @@ void DailyModeView::resized() {
     auto barContent = bottom.reduced(40, 0).removeFromTop(56);
 
     mainOutputCaption.setBounds(barContent.removeFromTop(20));
-    meterBar.setBounds(barContent.removeFromTop(20).removeFromLeft(240));
-    barContent.removeFromLeft(36);
-    mainVolumeCaption.setBounds(barContent.removeFromTop(20).removeFromLeft(200));
-    volumeSlider.setBounds(barContent.removeFromTop(24).removeFromLeft(200));
-    barContent.removeFromLeft(12);
-    muteButton.setBounds(barContent.removeFromLeft(76).removeFromTop(32).translated(0, 4));
+    muteButton.setBounds(barContent.removeFromRight(76).removeFromTop(32));
 
     // --- playlist ------------------------------------------------------------------
     table->setBounds(area);
@@ -177,17 +155,20 @@ void DailyModeView::resized() {
 }
 
 void DailyModeView::timerCallback() {
-    meterBar.tick();
+    // Load the waveform whenever the current track changes.
+    const int index = controller.getCurrentTrackIndex();
+    if (index != waveformTrackIndex) {
+        waveformTrackIndex = index;
+        if (index >= 0 && index < controller.getPlaylist().size())
+            waveform.loadTrack(controller.getPlaylist().trackAt(index).file);
+        else
+            waveform.clearTrack();
+    }
+
+    waveform.setPosition(controller.getPositionSeconds(), controller.getDurationSeconds());
 
     const double position = controller.getPositionSeconds();
     const double duration = controller.getDurationSeconds();
-
-    if (!userDraggingPosition) {
-        positionSlider.setEnabled(duration > 0.0);
-        if (duration > 0.0 && !juce::exactlyEqual(positionSlider.getMaximum(), duration))
-            positionSlider.setRange(0.0, duration, 0.001);
-        positionSlider.setValue(position, juce::dontSendNotification);
-    }
 
     timeLabel.setText(formatClock(position) + " / " + formatClock(duration),
                       juce::dontSendNotification);
@@ -247,7 +228,6 @@ void DailyModeView::updatePlayModeFromController() {
 void DailyModeView::updateTexts() {
     nowPlayingCaption.setText(loc.tr("daily.nowPlaying"), juce::dontSendNotification);
     mainOutputCaption.setText(loc.tr("bar.mainOutput"), juce::dontSendNotification);
-    mainVolumeCaption.setText(loc.tr("bar.mainVolume"), juce::dontSendNotification);
     prevButton.setButtonText(loc.tr("transport.previous"));
     nextButton.setButtonText(loc.tr("transport.next"));
     stopButton.setButtonText(loc.tr("transport.stop"));
