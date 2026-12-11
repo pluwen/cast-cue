@@ -160,30 +160,35 @@ TEST_CASE("a broken cue is skipped without halting the show", "[control]") {
     REQUIRE(transport.getState() == TransportState::playing);
 }
 
-TEST_CASE("stop fades only the armed cue and returns to standby", "[control]") {
+TEST_CASE("stop fades everything and re-arms the fired cue", "[control]") {
     MessageThreadScope mt;
     FakeHooks hooks;
     ShowTransport transport(hooks);
     const Cue first = makePlayableCue(1);
     const Cue second = makePlayableCue(2);
+    const Cue third = makePlayableCue(3);
     add(transport, first);
     add(transport, second);
+    add(transport, third);
 
-    transport.standby(1);
+    transport.standby(0);
     transport.go();
     REQUIRE(hooks.activeVoices == 1);
+    // GO advanced the pointer past the cue that is now sounding.
+    REQUIRE(transport.getStandbyId() == second.id.toString());
 
     transport.stop();
-    REQUIRE(hooks.stopped.size() == 1);
-    REQUIRE(hooks.stopped.back() == second.id.toString());
+    REQUIRE(hooks.stopAllCalls == 1);
     REQUIRE_FALSE(hooks.anyVoiceActive());
-    // The pointer stays armed so a GO can re-fire from here.
-    REQUIRE(transport.getStandbyId() == second.id.toString());
+    // The pointer re-arms the cue that fired so GO repeats from there.
+    REQUIRE(transport.getStandbyId() == first.id.toString());
     REQUIRE(transport.getState() == TransportState::standby);
 
     // Stopping when nothing plays is a harmless no-op.
+    hooks.stopAllCalls = 0;
     transport.stop();
-    REQUIRE(hooks.stopped.size() == 1);
+    REQUIRE(hooks.stopAllCalls == 1);
+    REQUIRE(transport.getStandbyId() == first.id.toString());
     REQUIRE(transport.getState() == TransportState::standby);
 }
 

@@ -67,17 +67,13 @@ void ShowTransport::go() {
 }
 
 void ShowTransport::stop() {
-    // Fade the armed cue; at the end of a show (pointer cleared) fall back to
-    // the cue that fired last and re-arm it, so GO can repeat from here.
-    int target = show.getStandbyIndex();
-    if (target < 0 || target >= show.size())
-        target = lastFiredIndex;
-    if (target >= 0 && target < show.size() && hooks.anyVoiceActive()) {
-        hooks.stopCue(show.cueAt(target).id.toString());
-        show.setStandbyIndex(target);
-    }
-    if (!hooks.anyVoiceActive())
-        enterStandbyOrIdle();
+    // Fade everything that is sounding; the earlier semantics (stop only the
+    // armed cue) dead-ended because GO advances the pointer past the cue the
+    // user just heard. Re-arm the fired cue so GO repeats from there.
+    hooks.stopAll();
+    if (lastFiredIndex >= 0 && lastFiredIndex < show.size())
+        show.setStandbyIndex(lastFiredIndex);
+    enterStandbyOrIdle();
     sendSynchronousChangeMessage();
 }
 

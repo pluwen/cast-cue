@@ -17,6 +17,8 @@ add_executable(castcue_tests
     unit/DailyControllerTests.cpp
     unit/ShowTests.cpp
     unit/ShowTransportTests.cpp
+    unit/ShowShortcutsTests.cpp
+    unit/ShowControllerTests.cpp
     unit/ShowPlayerTests.cpp
     unit/FormatRegistryTests.cpp
     unit/GainRampTests.cpp

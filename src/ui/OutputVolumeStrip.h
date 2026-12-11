@@ -3,11 +3,12 @@
 
 #pragma once
 
-#include "DailyController.h"
 #include "LevelMeterState.h"
 #include "Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
+
+#include <functional>
 
 namespace castcue {
 /** Compact stereo level display for the window header: two vertical bars
@@ -16,8 +17,8 @@ namespace castcue {
     latches on clipping and resets on click. */
 class OutputVolumeStrip : public juce::Component, private juce::Timer {
 public:
-    explicit OutputVolumeStrip(DailyController& controllerToUse)
-        : controller(controllerToUse), meter(controller.getEngine().getPlayer().getMeter()) {
+    explicit OutputVolumeStrip(LevelMeterState& meterToUse, std::function<bool()> isMutedToUse)
+        : meter(meterToUse), isMuted(std::move(isMutedToUse)) {
         setOpaque(false);
         startTimerHz(30);
     }
@@ -30,7 +31,7 @@ public:
         const auto leftBar = area.withWidth(barWidth);
         const auto rightBar = area.withX(area.getX() + barWidth + barGap).withWidth(barWidth);
 
-        const bool muted = controller.isMuted();
+        const bool muted = isMuted();
 
         drawChannel(g, leftBar, display[0], muted);
         drawChannel(g, rightBar, display[1], muted);
@@ -90,8 +91,8 @@ private:
         repaint();
     }
 
-    DailyController& controller;
     LevelMeterState& meter;
+    std::function<bool()> isMuted;
     float display[2]{0.0f, 0.0f};
     bool clipShown = false;
     static constexpr float barGap = 5.0f;

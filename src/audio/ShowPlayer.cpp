@@ -94,6 +94,24 @@ void ShowPlayer::pump() {
     }
 }
 
+double ShowPlayer::getVoicePositionSeconds(const juce::String& cueId) const {
+    for (int i = 0; i < maxVoices; ++i) {
+        Voice* voice = voices[i].load(std::memory_order_acquire);
+        if (voice != nullptr && slotCueIds[i] == cueId &&
+            !voice->rtDone.load(std::memory_order_acquire))
+            return voice->getPositionSeconds();
+    }
+    return -1.0;
+}
+
+void ShowPlayer::seekVoice(const juce::String& cueId, double seconds) {
+    for (int i = 0; i < maxVoices; ++i) {
+        Voice* voice = voices[i].load(std::memory_order_acquire);
+        if (voice != nullptr && slotCueIds[i] == cueId)
+            voice->setPositionSeconds(seconds);
+    }
+}
+
 void ShowPlayer::setOutputChannelOffset(int zeroBasedLeftChannel) {
     channelOffset.store(juce::jmax(0, zeroBasedLeftChannel), std::memory_order_relaxed);
 }
@@ -151,5 +169,8 @@ void ShowPlayer::getNextAudioBlock(const juce::AudioSourceChannelInfo& info) {
         if (outRight != outLeft)
             outRight[i] = mixRight[i] * g;
     }
+
+    // Header level display: measure what actually reaches the device.
+    meter.accumulate(outLeft, outRight, numSamples);
 }
 } // namespace castcue

@@ -182,6 +182,7 @@ void DailyController::toggleMute() {
 
 void DailyController::applyVolume() {
     engine.getPlayer().setMasterVolume(muted ? 0.0f : volume);
+    engine.getShowPlayer().setMasterVolume(muted ? 0.0f : volume);
     settings.setValue("audio/volume", (double)volume);
     settings.setValue("audio/muted", muted);
 }

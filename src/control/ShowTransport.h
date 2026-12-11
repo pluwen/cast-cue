@@ -59,7 +59,8 @@ public:
     /** Fires the standby cue (or the first cue when nothing is armed) and
         advances the standby pointer. */
     void go();
-    /** Fades out the standby cue only; the pointer is kept. */
+    /** Fades out every sounding voice and re-arms the cue that fired last,
+        so GO can repeat from there. */
     void stop();
     /** Fades out everything immediately; the pointer is kept. */
     void panic();

@@ -151,9 +151,21 @@ private:
         std::vector<float> low(peakBuckets, 0.0f);
         std::vector<float> high(peakBuckets, 0.0f);
 
+        // Publish partial snapshots while reading so long files appear
+        // progressively instead of popping in after the full scan.
+        auto publishPartial = [&] {
+            auto partial = std::make_shared<const Peaks>(Peaks{low, high});
+            {
+                const std::lock_guard<std::mutex> lock(peaksMutex);
+                peaksSnapshot = partial;
+            }
+            repaint();
+        };
+
         const juce::int64 total = reader->lengthInSamples;
         juce::AudioBuffer<float> chunk(2, 8192);
         juce::int64 readPos = 0;
+        int chunksSincePublish = 0;
         while (readPos < total) {
             if (generation.load(std::memory_order_acquire) != expectedGeneration) {
                 delete reader;
@@ -171,6 +183,10 @@ private:
                 }
             }
             readPos += samples;
+            if (++chunksSincePublish >= 32) {
+                chunksSincePublish = 0;
+                publishPartial();
+            }
         }
         delete reader;
 

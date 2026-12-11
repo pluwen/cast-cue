@@ -52,6 +52,10 @@ void AudioEngine::openDevice() {
     } else {
         const auto xml = juce::parseXML(config.deviceStateXml);
         error = deviceManager.initialise(0, 2, xml.get(), false);
+        // A stale saved setup (device unplugged or renamed) must never leave
+        // the app silently deaf: fall back to the system default device.
+        if (error.isNotEmpty())
+            error = deviceManager.initialise(0, 2, nullptr, true);
     }
     juce::ignoreUnused(error); // a failed open is reported through the UI watchdog
 

@@ -26,6 +26,14 @@ public:
 
     explicit ShowPlayer(juce::TimeSliceThread& bufferingThread);
 
+    /** Master output gain for show voices (header fader / mute). Glides so
+        changes never click. */
+    void setMasterVolume(float linearGain) { masterGain.setTarget(linearGain); }
+
+    /** Peak level meter for the header display; accumulated after the master
+        gain, so it shows what actually reaches the device. */
+    LevelMeterState& getMeter() noexcept { return meter; }
+
     // ---- control thread -------------------------------------------------------
     /** Starts one cue voice. Takes ownership of the reader. Returns false
         (deleting the reader) when the slot table is full or the reader is
@@ -45,6 +53,14 @@ public:
     /** Message-thread housekeeping: deletes voices the audio thread retired.
         Call it from a timer (the UI loop is fine). */
     void pump();
+
+    /** Current play position of the cue's voice in seconds; -1.0 when the
+        cue is not playing. */
+    double getVoicePositionSeconds(const juce::String& cueId) const;
+
+    /** Moves the cue's voice to the given position; ignored when the cue is
+        not playing. */
+    void seekVoice(const juce::String& cueId, double seconds);
 
     void setOutputChannelOffset(int zeroBasedLeftChannel);
 
@@ -73,6 +89,7 @@ private:
 
     std::atomic<int> channelOffset{0};
     GainRamp masterGain;
+    LevelMeterState meter;
     juce::AudioBuffer<float> mixBuffer{2, 512};
 };
 } // namespace castcue

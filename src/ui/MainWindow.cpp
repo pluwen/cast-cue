@@ -9,6 +9,7 @@
 #include "IconButton.h"
 #include "OutputVolumeStrip.h"
 #include "SettingsDialog.h"
+#include "ShortcutController.h"
 #include "ShowController.h"
 #include "Theme.h"
 
@@ -89,13 +90,10 @@ class MainWindow::Content : public juce::Component,
 public:
     Content(DailyController& dailyControllerToUse, ShowController& showControllerToUse,
             Localization& localizationToUse)
-        : dailyController(dailyControllerToUse), loc(localizationToUse),
-          dailyView(dailyControllerToUse, localizationToUse),
-          showView(showControllerToUse, localizationToUse) {
+        : dailyController(dailyControllerToUse), showController(showControllerToUse),
+          loc(localizationToUse), showView(showControllerToUse, localizationToUse) {
         addAndMakeVisible(logo);
         addAndMakeVisible(appTitle);
-        addAndMakeVisible(dailyButton);
-        addAndMakeVisible(showButton);
         addAndMakeVisible(deviceButton);
         addAndMakeVisible(midiChip);
         addAndMakeVisible(lockButton);
@@ -104,14 +102,7 @@ public:
         addAndMakeVisible(muteButton);
         addAndMakeVisible(volumeStrip);
         addAndMakeVisible(volumeSlider);
-        addAndMakeVisible(dailyView);
         addAndMakeVisible(showView);
-
-        dailyButton.setClickingTogglesState(true);
-        showButton.setClickingTogglesState(true);
-        dailyButton.setRadioGroupId(4001);
-        showButton.setRadioGroupId(4001);
-        dailyButton.setToggleState(true, juce::dontSendNotification);
 
         volumeSlider.setRange(0.0, 1.0, 0.01);
         volumeSlider.setValue(dailyController.getVolume(), juce::dontSendNotification);
@@ -120,11 +111,13 @@ public:
             dailyController.setVolume((float)volumeSlider.getValue());
         };
 
-        dailyButton.onClick = [this] { setMode(true); };
-        showButton.onClick = [this] { setMode(false); };
         lockButton.onClick = [this] { setLocked(true); };
         unlockButton.onClick = [this] { setLocked(false); };
         muteButton.onClick = [this] { dailyController.toggleMute(); };
+
+        // Key events bubble up from the focused child to here, so the show
+        // shortcuts also fire while the cue table owns focus.
+        setWantsKeyboardFocus(true);
 
         deviceButton.onClick = [this] {
             if (settingsDialog == nullptr)
@@ -139,14 +132,16 @@ public:
 
         loc.addChangeListener(this);
         dailyController.transportChanged.addChangeListener(this);
+        showController.fileChanged.addChangeListener(this);
         updateTexts();
         refreshDeviceSummary();
-        setMode(true);
+        refreshWindowTitle();
     }
 
     ~Content() override {
         loc.removeChangeListener(this);
         dailyController.transportChanged.removeChangeListener(this);
+        showController.fileChanged.removeChangeListener(this);
     }
 
     void paint(juce::Graphics& g) override { g.fillAll(theme::pageBg); }
@@ -177,19 +172,36 @@ public:
             deviceButton.setBounds(strip.removeFromRight(230).removeFromTop(32).translated(0, 10));
         }
 
-        dailyView.setBounds(area);
         showView.setBounds(area);
     }
 
 private:
-    void setMode(bool daily) {
-        showModeActive = !daily;
-
-        dailyView.setVisible(daily);
-        showView.setVisible(!daily);
-
-        updateTexts();
-        resized();
+    /** Show-mode shortcuts: Space = GO, Escape = stop, 1-9 = arm cue, P =
+        panic. Disabled while locked or while a modal dialog is up, so text
+        editors and native panels keep their keystrokes. */
+    bool keyPressed(const juce::KeyPress& key) override {
+        if (locked || juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0)
+            return false;
+        const bool modifierDown = key.getModifiers().isAnyModifierKeyDown();
+        const ResolvedShortcut shortcut =
+            ShortcutController::resolve(key.getKeyCode(), modifierDown);
+        switch (shortcut.command) {
+        case ShowCommand::go:
+            showController.go();
+            return true;
+        case ShowCommand::stop:
+            showController.stop();
+            return true;
+        case ShowCommand::panic:
+            showController.panic();
+            return true;
+        case ShowCommand::standby:
+            showController.setStandby(shortcut.standbyIndex);
+            return true;
+        case ShowCommand::none:
+            return false;
+        }
+        return false;
     }
 
     void refreshDeviceSummary() {
@@ -199,8 +211,6 @@ private:
     }
 
     void updateTexts() {
-        dailyButton.setButtonText(loc.tr("mode.daily"));
-        showButton.setButtonText(loc.tr("mode.show"));
         midiChip.setText("MIDI");
         lockButton.setDescription(loc.tr("ui.lock"));
         unlockButton.setDescription(loc.tr("ui.unlock"));
@@ -214,12 +224,9 @@ private:
         locked = lockedToUse;
         lockButton.setVisible(!locked);
         unlockButton.setVisible(locked);
-        dailyButton.setEnabled(!locked);
-        showButton.setEnabled(!locked);
         deviceButton.setEnabled(!locked);
         volumeSlider.setEnabled(!locked);
         muteButton.setEnabled(!locked);
-        dailyView.setEnabled(!locked);
         showView.setEnabled(!locked);
     }
 
@@ -227,9 +234,22 @@ private:
         muteButton.setToggleState(dailyController.isMuted(), juce::dontSendNotification);
     }
 
+    void refreshWindowTitle() {
+        juce::String title = "CastCue";
+        if (showController.getShowFile().existsAsFile()) {
+            title += " \u2014 " + showController.getShowFile().getFileName();
+            if (showController.isDirty())
+                title += " \u2022";
+        }
+        if (auto* window = findParentComponentOfClass<MainWindow>())
+            window->setName(title);
+    }
+
     void changeListenerCallback(juce::ChangeBroadcaster* source) override {
         if (source == &loc)
             updateTexts();
+        else if (source == &showController.fileChanged)
+            refreshWindowTitle();
         else {
             refreshDeviceSummary();
             refreshMute();
@@ -237,23 +257,21 @@ private:
     }
 
     DailyController& dailyController;
+    ShowController& showController;
     Localization& loc;
-    DailyModeView dailyView;
     ShowModeView showView;
 
     LogoComponent logo;
     juce::Label appTitle;
-    juce::TextButton dailyButton;
-    juce::TextButton showButton;
     PillButton deviceButton{"Output", false};
     PillButton midiChip{"MIDI", true};
     IconButton lockButton{BinaryData::lock_svg, BinaryData::lock_svgSize};
     IconButton unlockButton{BinaryData::lockopen_svg, BinaryData::lockopen_svgSize};
     IconButton muteButton{BinaryData::volumemute01_svg, BinaryData::volumemute01_svgSize};
-    OutputVolumeStrip volumeStrip{dailyController};
+    OutputVolumeStrip volumeStrip{showController.getEngine().getShowPlayer().getMeter(),
+                                  [this] { return dailyController.isMuted(); }};
     juce::Slider volumeSlider{juce::Slider::LinearVertical, juce::Slider::NoTextBox};
     std::unique_ptr<SettingsDialog> settingsDialog;
-    bool showModeActive = false;
     bool locked = false;
 };
 
