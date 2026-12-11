@@ -6,6 +6,8 @@
 #include "TestWav.h"
 
 #include <catch2/catch_approx.hpp>
+
+using Catch::Approx;
 #include <catch2/catch_test_macros.hpp>
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -24,7 +26,7 @@ TEST_CASE("registered formats decode a WAV with the correct duration", "[formats
     juce::AudioFormatReader* reader = manager.createReaderFor(wav);
     REQUIRE(reader != nullptr);
     REQUIRE(reader->numChannels == 2);
-    REQUIRE(reader->sampleRate == 44100.0);
+    REQUIRE(reader->sampleRate == Approx(44100.0));
     const double duration = (double)reader->lengthInSamples / reader->sampleRate;
     delete reader;
     REQUIRE(duration == Catch::Approx(2.0).margin(0.05));
@@ -52,9 +54,9 @@ TEST_CASE("unsupported files are rejected without crashing", "[formats]") {
     FormatRegistry::registerAll(manager);
 
     REQUIRE(manager.createReaderFor(text) == nullptr);
-    REQUIRE(FormatRegistry::probeDuration(manager, text) == 0.0);
+    REQUIRE(FormatRegistry::probeDuration(manager, text) == Approx(0.0));
 
     const TrackMetadata metadata = TagReader::read(text);
     REQUIRE(metadata.title == text.getFileNameWithoutExtension());
-    REQUIRE(metadata.durationSeconds == 0.0);
+    REQUIRE(metadata.durationSeconds == Approx(0.0));
 }

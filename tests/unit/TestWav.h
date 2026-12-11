@@ -27,14 +27,14 @@ inline juce::File makeTestWav(const juce::File& directory, const juce::String& n
     const juce::File file = directory.getChildFile(name);
     file.deleteFile();
 
-    std::unique_ptr<juce::FileOutputStream> stream(file.createOutputStream());
+    std::unique_ptr<juce::OutputStream> stream(file.createOutputStream());
 
     juce::WavAudioFormat wavFormat;
-    auto* writer = wavFormat.createWriterFor(stream.get(), sampleRate, 2, 16, {}, 0);
-    stream.release(); // the writer owns the stream
+    juce::AudioFormatWriterOptions writerOptions;
+    auto writer = wavFormat.createWriterFor(
+        stream, writerOptions.withSampleRate(sampleRate).withNumChannels(2).withBitsPerSample(16));
     writer->writeFromAudioSampleBuffer(buffer, 0, numSamples);
     writer->flush();
-    delete writer;
 
     return file;
 }
