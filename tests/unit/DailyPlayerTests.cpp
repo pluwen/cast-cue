@@ -23,6 +23,10 @@ struct RenderResult {
 
 // Renders blocks until the callback fires or the block budget runs out,
 // pumping the player so retired voices are reaped and callbacks fire.
+// Each block costs roughly real time (512 / 48000 ≈ 10.7 ms) so the shared
+// buffering thread can keep the read-ahead buffer full — without the pace a
+// loaded machine starves the buffer and the block counts and click bounds
+// flake (this broke CI on Windows Release).
 RenderResult renderUntil(DailyPlayer& player, const std::function<bool()>& done, int maxBlocks) {
     RenderResult result;
     juce::AudioBuffer<float> buffer(2, 512);
@@ -42,8 +46,7 @@ RenderResult renderUntil(DailyPlayer& player, const std::function<bool()>& done,
         player.pump();
         if (done())
             break;
-        if ((i & 7) == 7)
-            juce::Thread::sleep(2); // let the buffering thread catch up
+        juce::Thread::sleep(10); // keep pace with real time
     }
     return result;
 }
