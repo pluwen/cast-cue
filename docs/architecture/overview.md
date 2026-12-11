@@ -15,7 +15,7 @@ The code base is organised into libraries with one-way dependencies, so the rule
 | `castcue_ui` | All interface components and the shared LookAndFeel | JUCE GUI modules, `castcue_control` |
 | `castcue_app` | Entry point, main window, settings persistence, platform integration | all of the above |
 
-At the current stage the everyday-mode path is complete end to end: `castcue_model` (playlist data, natural ordering), `castcue_formats` (decoders via JUCE plus TagLib metadata), `castcue_audio` (gain ramps, buffering voices, gapless hand-over, metering, device management), `castcue_control` (the playlist controller) and `castcue_ui`/`castcue_app` (interface and persistence). The show-mode data model and transport arrive with their milestones.
+At the current stage the everyday-mode path is complete end to end, and the show-mode path has landed its first iteration: `castcue_model` (playlist data, natural ordering, Show/Cue editing with undo/redo and JSON project serialisation), `castcue_formats` (decoders via JUCE plus TagLib metadata), `castcue_audio` (gain ramps, buffering voices, gapless hand-over, multi-voice show playback, metering, device management), `castcue_control` (the playlist controller and the show transport state machine) and `castcue_ui`/`castcue_app` (interface and persistence). MIDI mapping and shortcut dispatch arrive with the next milestones.
 
 ## Input flow
 

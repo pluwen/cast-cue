@@ -11,7 +11,7 @@ CastCue 刻意不做歌词、皮肤、在线曲库、媒体库和音效插件。
 
 ## 状态
 
-CastCue 正在积极开发中，尚未发布安装包。日常播放（播放列表、播放控制、无缝衔接、输出设备选择、电平表）已在 Windows 与 macOS 上可用；现场模式将随后续里程碑到来。
+CastCue 正在积极开发中。0.2.0 版本在 Windows 与 macOS 上提供日常播放（播放列表、播放控制、无缝衔接、输出设备选择、电平表），并带来演出模式的基础能力（Cue 列表、GO/停止/急停传输、独立淡入淡出）。演出的 MIDI 控制与键盘快捷键是接下来的里程碑。
 
 - 平台：Windows 10（1809+）/ Windows 11（x64）；macOS 11 Big Sur 及以上（Apple 芯片与 Intel）。
 - 技术栈：C++20、[JUCE 9](https://github.com/juce-framework/JUCE)、CMake 3.24+。

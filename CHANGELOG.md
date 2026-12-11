@@ -10,6 +10,24 @@ All notable changes to CastCue are documented in this file.
 ### 中文
 - （暂无）
 
+## [0.2.0] - 2026-12-11
+
+### English
+- Added: show mode basics — a Show/Cue data model with undo/redo, JSON project-file serialisation, a standby/GO/stop/panic transport state machine and a multi-voice show player with per-cue fades. Unplayable cues are skipped without interrupting the show.
+- Added: show mode interface — cue list with standby and playing indicators, Add Files/Remove/Clear editing, and GO/Stop/Panic transport; a lock button disables accidental edits during a show.
+- Added: application icon for the macOS bundle and the in-app header logo.
+- Added: header volume fader and mute button; transport controls and lock/mute now use consistent stroke icons.
+- Fixed: toggling play on a paused track did not resume playback in everyday mode.
+- Changed: default window size reduced to 800×600.
+
+### 中文
+- 新增：演出模式基础 —— Show/Cue 数据模型（含撤销/重做）、JSON 工程文件序列化、待机/GO/停止/急停传输状态机、多 voice 演出播放器与 per-cue 淡入淡出；不可播放的 cue 自动跳过，不中断演出。
+- 新增：演出模式界面 —— Cue 列表（待机/播放状态指示）、添加文件/移除/清空编辑、GO/停止/急停传输；演出中可用锁定按钮防止误操作。
+- 新增：macOS 应用图标与应用内头部标志。
+- 新增：头部音量推子与静音按钮；播放控制、锁定、静音改用统一的描边图标。
+- 修复：日常模式下，暂停状态按播放键无法恢复播放。
+- 变更：默认窗口尺寸调整为 800×600。
+
 ## [0.1.0] - 2026-12-10
 
 ### English

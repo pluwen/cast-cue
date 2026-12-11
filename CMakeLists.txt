@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(CastCue
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Simple, native desktop audio player for everyday listening and live show playback"
     LANGUAGES C CXX)
 
