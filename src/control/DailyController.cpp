@@ -135,7 +135,9 @@ void DailyController::togglePlayPause() {
         return;
     }
 
-    player.setPaused(!player.isAudible());
+    // Playing: pause. Paused: resume. isAudible() is false while a pause is
+    // pending or the voice is faded out, so it is the toggle discriminator.
+    player.setPaused(player.isAudible());
     transportChanged.sendChangeMessage();
 }
 
