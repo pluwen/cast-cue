@@ -281,7 +281,7 @@ MainWindow::MainWindow(DailyController& dailyController, ShowController& showCon
     setResizeLimits(960, 600, 8192, 8192);
     content = std::make_unique<Content>(dailyController, showController, localization);
     setContentNonOwned(content.get(), true);
-    centreWithSize(1280, 780);
+    centreWithSize(1080, 680);
     setVisible(true);
 }
 
