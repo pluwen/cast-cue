@@ -10,6 +10,28 @@ All notable changes to CastCue are documented in this file.
 ### 中文
 - （暂无）
 
+## [0.3.0] - 2026-12-11
+
+### English
+- Added: show mode is now the app's single screen. The cue table supports double-click/Return audition, a right-click menu (audition, rename, move up/down, remove), drag reordering and folder import; audio files and folders can be dropped from Finder onto the list.
+- Added: media transport icons (previous / play-pause / stop / next) in the cue-actions row; the play icon doubles as pause while voices are sounding.
+- Added: keyboard shortcuts for shows — Space fires GO, Esc stops, 1-9 arm cues, P panics; shortcuts are disabled while the app is locked or a dialog is open.
+- Added: per-cue editors below the waveform with numeric readouts — volume in dB, fade in/out in seconds.
+- Added: waveform click-to-seek on the sounding voice, a live playhead, and progressive peak rendering so long files appear while they are scanned.
+- Fixed: the stop button fades out every sounding voice and re-arms the cue that fired last; previously it targeted the cue after GO had advanced the pointer and did nothing.
+- Fixed: the header level meter follows show playback, and the master volume fader and mute button now apply to show voices.
+- Fixed: a stale saved output-device setup (device unplugged or renamed) falls back to the system default output instead of leaving the app silently deaf.
+
+### 中文
+- 新增：演出模式成为应用唯一界面。Cue 表支持双击/回车试听、右键菜单（试听、改名、上移/下移、删除）、拖拽排序与文件夹导入；可直接从 Finder 拖入音频文件和文件夹。
+- 新增：cue 操作行左侧的媒体图标（上一条 / 播放-暂停 / 停止 / 下一条）；有声音时播放图标切换为暂停。
+- 新增：演出键盘快捷键 —— Space 触发 GO、Esc 停止、1-9 预置对应 cue、P 急停；锁定状态或对话框打开时不响应快捷键。
+- 新增：波形下方的 per-cue 编辑器，并显示具体数值 —— 音量（dB）、淡入/淡出（秒）。
+- 新增：波形点击跳转到正在发声的声音的位置、实时播放头，以及渐进式峰值渲染 —— 长文件在扫描过程中逐步显示。
+- 修复：停止按钮现在淡出所有正在发声的声音并重新预置最后触发的 cue；此前 GO 会把指针推进到下一条，导致停止无效。
+- 修复：头部电平表跟随演出播放，主音量推子与静音按钮同样作用于演出声音。
+- 修复：存档的输出设备失效（被拔出或改名）时自动回退系统默认设备，应用不再静默聋掉。
+
 ## [0.2.0] - 2026-12-11
 
 ### English
