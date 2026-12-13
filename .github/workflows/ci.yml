@@ -73,7 +73,7 @@ jobs:
             "CastCue-$version-macos-universal.dmg"
 
       - name: Package (Windows)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
